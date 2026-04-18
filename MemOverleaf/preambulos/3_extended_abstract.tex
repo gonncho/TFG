@@ -1,0 +1,31 @@
+\chapter*{Extended Abstract}
+
+This dissertation studies the feasibility of integrating post-quantum
+cryptography into a secure execution environment applicable to IoT systems. The
+final project goal is a proof of concept combining mutual authentication and
+\gls{tls} 1.3 on an embedded platform, but the currently consolidated phase has
+been developed on top of \gls{optee} 4.4.0 running in \gls{qemu} as a
+reproducible laboratory platform.
+
+The document covers three main areas. First, it reviews the state of the art on
+the quantum threat, current \gls{nist} terminology, the role of \gls{tee}s and
+the relationship between \gls{pqc}, \gls{tls} 1.3 and IoT constraints. Second,
+it describes the deployment of the \gls{optee}-based laboratory, the validation
+of the \gls{ca}--\gls{ta} interaction with reference examples, and the
+development of a simple custom \gls{ta} (\texttt{secure\_counter}) to
+characterize the baseline cost of switching between the \gls{nw} and the
+\gls{sw}. Third, it presents the integration of two \gls{nist}-approved PQC
+primitives, namely \gls{mldsa}-65 and \gls{mlkem}-768, inside \gls{ta}s that
+keep private keys and other sensitive material inside
+\texttt{TEE\_STORAGE\_PRIVATE}.
+
+The latest experimental campaigns run twenty consecutive iterations per
+algorithm in \gls{qemu}. For \gls{mldsa}, all verification attempts were
+successful, with average round-trip timings of 29.5 ms for \textit{keygen},
+22.7 ms for signing and 3.2 ms for verification. For \gls{mlkem}, all runs
+produced matching shared secrets, with averages of 30.0 ms for
+\textit{keygen}, 2.9 ms for encapsulation and 17.6 ms for decapsulation.
+Based on this result, the next planned stages are a follow-up validation
+outside \gls{qemu}, ideally on Raspberry Pi 3 if hardware becomes available,
+and the transition towards a final embedded PoC with \gls{esp32},
+\gls{espidf}, \textit{wolfSSL} and \gls{tls} 1.3.

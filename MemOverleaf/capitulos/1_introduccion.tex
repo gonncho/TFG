@@ -1,0 +1,78 @@
+\chapter{Introducción}
+
+\section{Contexto}
+
+La seguridad de buena parte de las comunicaciones actuales sigue apoyándose en
+esquemas de clave pública como RSA, Diffie-Hellman y criptografía de curva
+elíptica. Ese equilibrio cambia si llega a estar disponible un ordenador
+cuántico a escala suficiente: el algoritmo de Shor demostró que la factorización
+de enteros y el logaritmo discreto pueden resolverse en tiempo polinómico en ese
+modelo \cite{Shor1994}. La consecuencia es directa: mecanismos hoy desplegados
+de forma masiva dejarían de ofrecer la protección esperada.
+
+Ante ese riesgo, el NIST abrió un proceso de estandarización para seleccionar
+primitivas resistentes a ataques cuánticos y publicó en 2024 los primeros
+estándares finales: \gls{mlkem} en FIPS 203, \gls{mldsa} en FIPS 204 y
+\gls{slhdsa} en FIPS 205 \cite{NISTpqc,FIPS203,FIPS204,FIPS205}. A partir de
+ese punto, la discusión ya no es solo teórica. El problema práctico consiste en
+entender cómo trasladar estas primitivas a sistemas reales, especialmente a
+dispositivos con memoria, capacidad de cómputo y consumo energético limitados.
+
+Ese escenario resulta especialmente relevante en \gls{iot}. Muchos nodos
+embebidos se despliegan durante años, operan fuera de entornos controlados y
+deben seguir autenticándose y protegiendo datos sensibles con un margen de
+recursos muy ajustado. Por eso este trabajo se centra en la viabilidad de la
+\gls{pqc} en plataformas de ese perfil, con la vista puesta en una futura PoC
+de \gls{tls} 1.3 con autenticación mutua sobre \gls{esp32}.
+
+\section{Motivación}
+
+El objetivo final del trabajo no es \gls{optee} en sí mismo, sino una PoC capaz
+de combinar \gls{pqc}, \gls{tls} 1.3 y autenticación mutua en un dispositivo
+\gls{iot}. Sin embargo, abordar ese hito directamente sobre \gls{esp32} habría
+mezclado demasiadas variables desde el primer momento: integración de
+bibliotecas, restricciones de \gls{espidf}, depuración de red y costes
+criptográficos difíciles de aislar. Por eso se ha adoptado una estrategia
+incremental.
+
+La primera fase experimental usa \gls{optee} 4.4.0 sobre \gls{qemu} como banco
+de pruebas controlado \cite{OPTEEDocs,QEMUDocs}. Este entorno permite trabajar
+con separación entre \gls{nw} y \gls{sw}, validar la comunicación entre
+\gls{ca} y \gls{ta}, y estudiar la custodia de material sensible dentro del
+\gls{tee} antes de trasladar las conclusiones a hardware final. Dentro de ese
+marco ya se han integrado dos \gls{ta}s PQC: una para \gls{mldsa}-65, con
+generación de claves, firma, verificación y almacenamiento persistente de la
+clave privada en el \gls{sw}, y otra para \gls{mlkem}-768, con encapsulación y
+decapsulación de secretos compartidos manteniendo la clave secreta en el
+\gls{sw}.
+
+La elección de \gls{mldsa} como primer paso responde a una motivación concreta:
+obligar al diseño a tratar no solo una operación criptográfica aislada, sino
+también el ciclo de vida de una clave privada protegida. Ese aprendizaje es
+útil aunque la siguiente etapa práctica se oriente previsiblemente a
+\gls{mlkem} y a su integración en una PoC de \gls{tls} con \textit{wolfSSL}.
+En otras palabras, \gls{optee} actúa aquí como contexto metodológico y
+plataforma de validación inicial, no como destino final del trabajo.
+
+\section{Estructura del documento}
+
+El capítulo 2 presenta el estado del arte que sustenta el trabajo: la amenaza
+cuántica sobre la criptografía de clave pública, la terminología actual de la
+\gls{pqc}, el papel de los \gls{tee}, la arquitectura de \gls{optee} y la
+relación de todo ello con \gls{tls} 1.3 y las restricciones propias de IoT.
+
+El capítulo 3 fija el problema de trabajo desde una perspectiva metodológica.
+Allí se concretan el objetivo general, los objetivos específicos, la pregunta de
+investigación, las hipótesis, las métricas y el alcance asumido para no mezclar
+sin control resultados de laboratorio con conclusiones sobre hardware final.
+
+El capítulo 4 recoge el diseño y la validación experimental realizados hasta el
+momento. Incluye la puesta en marcha del entorno \gls{qemu}/\gls{optee}, la
+verificación de ejemplos base, la \gls{ta} \texttt{secure\_counter}, la lectura
+metodológica de \texttt{dpabc} y la integración funcional de las \gls{ta}s de
+\gls{mldsa} y \gls{mlkem}.
+
+El capítulo 5 cierra la memoria con las conclusiones provisionales, las
+limitaciones observadas en la fase actual y las líneas de trabajo futuras que
+conectan esta base experimental con la PoC objetivo sobre \gls{esp32},
+\textit{wolfSSL} y \gls{tls} 1.3.

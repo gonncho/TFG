@@ -1,0 +1,28 @@
+\begin{tikzpicture}[
+    x=1cm,
+    y=1cm,
+    font=\small,
+    box/.style={draw, rounded corners=3pt, thick, align=center, minimum width=3.2cm, minimum height=1.1cm},
+    app/.style={box, fill=blue!10, draw=blue!55!black},
+    log/.style={box, fill=orange!15, draw=orange!60!black},
+    out/.style={box, fill=green!12, draw=green!45!black},
+    arrow/.style={->, thick, >=latex}
+]
+
+\node[app] (run) at (0,0) {\texttt{run\_qemu\_ml\_dsa.sh}\\Arranca QEMU y ejecuta la CA};
+\node[log] (serial) at (4.5,0) {\texttt{serial0.log}\\Salida del Mundo Normal};
+\node[app] (parser) at (9,0) {\texttt{parse\_ml\_dsa\_qemu\_log.py}\\Extrae runs, medias y estadísticos};
+\node[out] (json) at (13.5,0.9) {\texttt{optee\_ml\_dsa\_qemu\_latest.json}\\Artefacto estructurado};
+\node[out] (md) at (13.5,-0.9) {\texttt{optee\_ml\_dsa\_qemu\_latest.md}\\Tabla y resumen legible};
+\node[out] (mem) at (9,-2.2) {Capítulos 4 y 5\\y anexo técnico};
+
+\draw[arrow] (run) -- (serial);
+\draw[arrow] (serial) -- (parser);
+\draw[arrow] (parser) -- (json);
+\draw[arrow] (parser) -- (md);
+\draw[arrow] (parser) -- (mem);
+
+\node[align=center] at (4.5,1.4) {\footnotesize Evidencia primaria};
+\node[align=center] at (13.5,2.2) {\footnotesize Trazabilidad persistente};
+\node[align=center] at (9,-3.1) {\footnotesize Incorporación a la memoria};
+\end{tikzpicture}

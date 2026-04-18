@@ -1,0 +1,127 @@
+\chapter{Análisis de objetivos y metodología}
+
+\section{Objetivo general}
+
+El objetivo general del trabajo es evaluar la viabilidad técnica de integrar
+criptografía post-cuántica en un entorno de ejecución seguro aplicable a
+sistemas IoT, usando para ello una plataforma reproducible basada en
+\gls{optee} sobre \gls{qemu} como primer banco de pruebas antes de abordar
+entornos más próximos al objetivo final, como \gls{esp32},
+\gls{espidf}, \gls{tls} 1.3 y \textit{wolfSSL}.
+
+\section{Objetivos específicos}
+
+Este objetivo general se concreta en los siguientes objetivos específicos:
+
+\begin{itemize}
+    \item consolidar un entorno experimental reproducible que permita estudiar la separación entre \gls{nw} y \gls{sw};
+    \item establecer una línea base experimental mediante ejemplos de \gls{optee} y una \gls{ta} propia sencilla;
+    \item estudiar el papel de \gls{pqc} en escenarios IoT con recursos limitados y fijar la terminología actual de \gls{nist};
+    \item integrar una primera primitiva PQC aprobada por \gls{nist}, concretamente \gls{mldsa}, dentro de una \gls{ta};
+    \item extender el patrón de integración a una segunda primitiva, \gls{mlkem}, para cubrir también el caso de encapsulamiento de claves;
+    \item mantener la clave privada y cualquier material sensible dentro del \gls{sw}, evitando su exposición al \gls{nw};
+    \item definir un protocolo experimental defendible para medir tiempos, tamaños y limitaciones de integración;
+    \item dejar trazada la conexión metodológica entre esta fase con \gls{optee} y una futura PoC IoT con \gls{mlkem}, \gls{mldsa} y \gls{tls} 1.3.
+\end{itemize}
+
+\section{Pregunta de trabajo}
+
+La pregunta operativa que guía la fase experimental actual puede formularse así:
+\textit{es viable ejecutar primitivas PQC aprobadas por \gls{nist} dentro de
+una \gls{ta} sobre \gls{optee}/\gls{qemu}, manteniendo el material sensible en
+el \gls{sw} y obteniendo un coste de integración y ejecución medible?}
+
+Esta pregunta se descompone en tres cuestiones más concretas:
+
+\begin{itemize}
+    \item qué overhead mínimo introduce la transición \gls{nw}$\leftrightarrow$\gls{sw};
+    \item qué dificultades prácticas aparecen al enlazar bibliotecas criptográficas externas dentro de una \gls{ta};
+    \item hasta qué punto lo aprendido en esta fase es transferible al objetivo final en entornos IoT reales.
+\end{itemize}
+
+\section{Metodología}
+
+La metodología seguida combina revisión bibliográfica, consolidación del
+entorno, implementación incremental y evaluación experimental. Para no mezclar
+objetivos de investigación, implementación y redacción, el trabajo se ha
+organizado en cuatro fases:
+
+\begin{itemize}
+    \item \textbf{Fase 1: baseline de \gls{tee}/\gls{optee}.} Despliegue del laboratorio sobre \gls{qemu}, validación del flujo \gls{ca}$\rightarrow$\gls{tee}$\rightarrow$\gls{ta} con ejemplos existentes y desarrollo de una \gls{ta} mínima (\texttt{secure\_counter}) para medir el coste base de la transición entre mundos.
+    \item \textbf{Fase 2: integración de bibliotecas criptográficas externas.} Estudio del patrón de enlazado, empaquetado y despliegue de código ajeno al árbol principal de \gls{optee}, tomando \texttt{dpabc} como referencia metodológica y no como resultado principal.
+    \item \textbf{Fase 3: primera TA PQC con \gls{mldsa}.} Implementación de una \gls{ta} con operaciones de \textit{keygen}, \textit{sign} y \textit{verify}, manteniendo la clave privada dentro del \gls{sw} y midiendo el comportamiento de la integración.
+    \item \textbf{Fase 4: segunda TA PQC con \gls{mlkem}.} Reutilización del patrón de integración anterior para encapsulación y decapsulación de secretos compartidos, manteniendo la clave de decapsulación dentro del \gls{sw} y validando el flujo completo con campañas automatizadas en \gls{qemu}.
+\end{itemize}
+
+La validación sobre Raspberry Pi 3 y la proyección hacia una futura PoC con
+\gls{tls} 1.3 y autenticación mutua en un dispositivo IoT real se plantean como
+siguiente etapa del trabajo, no como resultado ya consolidado en esta memoria.
+
+\section{Hipótesis de trabajo}
+
+Las hipótesis asociadas a esta metodología son las siguientes:
+
+\begin{itemize}
+    \item una \gls{ta} de \gls{mldsa} puede ejecutarse correctamente en \gls{optee}/\gls{qemu};
+    \item una segunda \gls{ta} de \gls{mlkem} puede integrarse reutilizando buena parte del patrón de build, despliegue y almacenamiento seguro;
+    \item el coste temporal de \gls{mldsa} y \gls{mlkem} será claramente superior al del baseline \texttt{secure\_counter}, pero seguirá siendo medible y repetible;
+    \item la integración de una biblioteca PQC dentro de una \gls{ta} introducirá restricciones prácticas de build, tamaño de binario o memoria que deberán documentarse;
+    \item la experiencia obtenida en esta fase ofrecerá criterios útiles para decidir la viabilidad de un traslado posterior a escenarios IoT más restringidos.
+\end{itemize}
+
+\section{Métricas de evaluación}
+
+Las métricas principales que se emplean o se prevé emplear en esta fase son:
+
+\begin{itemize}
+    \item tiempo de round-trip medido desde la \gls{ca};
+    \item tiempo interno de ejecución de la \gls{ta}, cuando la API lo permita;
+    \item tamaño del binario de la \gls{ta} y de la \gls{ca};
+    \item tasa de ejecuciones correctas de cada operación;
+    \item uso de memoria, si se consigue medir con trazabilidad suficiente.
+\end{itemize}
+
+La tabla~\ref{tab:metricas_tfg} resume estas métricas y su propósito.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{lll}
+        \hline
+        Métrica & Unidad & Propósito \\
+        \hline
+        Tiempo CA & \(\mu s\) o ms & Coste extremo a extremo \\
+        Tiempo TA & ms & Coste interno en \gls{sw} \\
+        Tamaño de binario & bytes & Coste de despliegue \\
+        Éxito de operación & binario & Validación funcional \\
+        Repeticiones & entero & Robustez del experimento \\
+        \hline
+    \end{tabular}
+    \caption{Métricas base de evaluación para la fase experimental actual.}
+    \label{tab:metricas_tfg}
+\end{table}
+
+\section{Variables y control experimental}
+
+Para que las medidas sean comparables se fijan como variables independientes el
+algoritmo, la operación ejecutada, el número de repetición y el contexto de
+ejecución. Como variables dependientes se observan tiempos, tamaños de binario y
+éxito de operación. Se intenta mantener constantes la versión de \gls{optee},
+las opciones de compilación, el entorno \gls{qemu} y el mensaje de prueba.
+
+\section{Alcance y limitaciones}
+
+El alcance actual del trabajo cubre la plataforma \gls{optee}/\gls{qemu}, la
+discusión de aislamiento y almacenamiento seguro, y la primera integración PQC
+propia con \gls{mldsa} y \gls{mlkem}. En esta fase no se consideran cerrados
+los siguientes elementos:
+
+\begin{itemize}
+    \item mediciones de consumo energético;
+    \item inferencias de rendimiento absoluto sobre hardware final a partir de \gls{qemu};
+    \item una validación funcional fuera de \gls{qemu}, por ejemplo sobre Raspberry Pi 3;
+    \item una PoC completa con \gls{esp32} y \gls{tls} 1.3.
+\end{itemize}
+
+Por tanto, cualquier afirmación sobre portabilidad a hardware final debe
+entenderse como una inferencia razonable, no como un hecho ya validado
+experimentalmente.

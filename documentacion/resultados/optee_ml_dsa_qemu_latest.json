@@ -1,0 +1,189 @@
+{
+  "all_verify_ok": true,
+  "averages": {
+    "keygen_us": 29510,
+    "sign_us": 22678,
+    "verify_us": 3224
+  },
+  "log_path": "/home/goncho/Escritorio/CUARTO/TFG/laboratorio/optee/out/bin/serial0.log",
+  "num_runs": 20,
+  "runs": [
+    {
+      "keygen_us": 37575,
+      "pk_prefix": "bec60a875be7c063e6b8b047a8ee82df...",
+      "run": 1,
+      "sign_us": 25457,
+      "verify_ok": true,
+      "verify_us": 3950
+    },
+    {
+      "keygen_us": 29107,
+      "pk_prefix": "af2c0aee6fe9d6c8c844aefd26b73a66...",
+      "run": 2,
+      "sign_us": 25299,
+      "verify_ok": true,
+      "verify_us": 3191
+    },
+    {
+      "keygen_us": 29134,
+      "pk_prefix": "496da92503f1c068dbcb5b0fd3d382ba...",
+      "run": 3,
+      "sign_us": 20439,
+      "verify_ok": true,
+      "verify_us": 3207
+    },
+    {
+      "keygen_us": 30574,
+      "pk_prefix": "da731c69ab996b8c1639175e3c8d539f...",
+      "run": 4,
+      "sign_us": 20078,
+      "verify_ok": true,
+      "verify_us": 3141
+    },
+    {
+      "keygen_us": 29719,
+      "pk_prefix": "5fc5d79bea78bf1b69705c312e860202...",
+      "run": 5,
+      "sign_us": 29125,
+      "verify_ok": true,
+      "verify_us": 3393
+    },
+    {
+      "keygen_us": 28270,
+      "pk_prefix": "59e14bbd6a4758c71ab22c2102a6a45c...",
+      "run": 6,
+      "sign_us": 19918,
+      "verify_ok": true,
+      "verify_us": 3141
+    },
+    {
+      "keygen_us": 28036,
+      "pk_prefix": "f35240724cba56d754f81162676ddf85...",
+      "run": 7,
+      "sign_us": 19383,
+      "verify_ok": true,
+      "verify_us": 3052
+    },
+    {
+      "keygen_us": 31761,
+      "pk_prefix": "74df26a83b7ff7b07d1911bad9751242...",
+      "run": 8,
+      "sign_us": 24209,
+      "verify_ok": true,
+      "verify_us": 3123
+    },
+    {
+      "keygen_us": 28191,
+      "pk_prefix": "f7410bade7f6c98ebf1843841690a41e...",
+      "run": 9,
+      "sign_us": 17970,
+      "verify_ok": true,
+      "verify_us": 3111
+    },
+    {
+      "keygen_us": 28907,
+      "pk_prefix": "64fadeda0c89d459597b22069ffc9ab0...",
+      "run": 10,
+      "sign_us": 21660,
+      "verify_ok": true,
+      "verify_us": 3139
+    },
+    {
+      "keygen_us": 28557,
+      "pk_prefix": "2e4c602ab2e5ca0906a16acedb80c430...",
+      "run": 11,
+      "sign_us": 19023,
+      "verify_ok": true,
+      "verify_us": 3038
+    },
+    {
+      "keygen_us": 28782,
+      "pk_prefix": "eb574d26abadaa6b9b3c24a706cc6362...",
+      "run": 12,
+      "sign_us": 19268,
+      "verify_ok": true,
+      "verify_us": 3378
+    },
+    {
+      "keygen_us": 30229,
+      "pk_prefix": "68be2a62571763343674ba93bcfb0c9a...",
+      "run": 13,
+      "sign_us": 23190,
+      "verify_ok": true,
+      "verify_us": 3019
+    },
+    {
+      "keygen_us": 28254,
+      "pk_prefix": "93cf0412aa9ac64181e7712d37d2bdc2...",
+      "run": 14,
+      "sign_us": 20725,
+      "verify_ok": true,
+      "verify_us": 3283
+    },
+    {
+      "keygen_us": 28457,
+      "pk_prefix": "0fdbf6adf3b122fdd327d62c3811997e...",
+      "run": 15,
+      "sign_us": 22017,
+      "verify_ok": true,
+      "verify_us": 3068
+    },
+    {
+      "keygen_us": 27314,
+      "pk_prefix": "a13775be99ea2f79f8996ca2ba12688f...",
+      "run": 16,
+      "sign_us": 22644,
+      "verify_ok": true,
+      "verify_us": 3200
+    },
+    {
+      "keygen_us": 28603,
+      "pk_prefix": "f620ac4fde70d968b32321e6bef0e70b...",
+      "run": 17,
+      "sign_us": 20214,
+      "verify_ok": true,
+      "verify_us": 3343
+    },
+    {
+      "keygen_us": 29685,
+      "pk_prefix": "729dad84e8da03f850c139366052cd14...",
+      "run": 18,
+      "sign_us": 24522,
+      "verify_ok": true,
+      "verify_us": 3104
+    },
+    {
+      "keygen_us": 29557,
+      "pk_prefix": "f6bdf601f8cad6ec76a79625cc46283f...",
+      "run": 19,
+      "sign_us": 21495,
+      "verify_ok": true,
+      "verify_us": 3524
+    },
+    {
+      "keygen_us": 29492,
+      "pk_prefix": "3b0b0e4d56a97761e8af9bd8846fc2d7...",
+      "run": 20,
+      "sign_us": 36928,
+      "verify_ok": true,
+      "verify_us": 3084
+    }
+  ],
+  "stats": {
+    "keygen_us": {
+      "max_us": 37575,
+      "min_us": 27314,
+      "stdev_us": 2094.33
+    },
+    "sign_us": {
+      "max_us": 36928,
+      "min_us": 17970,
+      "stdev_us": 4215.36
+    },
+    "verify_us": {
+      "max_us": 3950,
+      "min_us": 3019,
+      "stdev_us": 211.83
+    }
+  }
+}

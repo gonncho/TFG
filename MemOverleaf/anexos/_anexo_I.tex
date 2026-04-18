@@ -1,0 +1,141 @@
+\chapter{Protocolos experimentales de ML-DSA y ML-KEM en OP-TEE/QEMU}
+
+Este anexo resume los protocolos seguidos para validar las dos \gls{ta}s PQC
+consolidadas del trabajo y deja trazabilidad suficiente para reproducir las
+campañas automatizadas más recientes.
+
+\section{Objetivo de los protocolos}
+
+El propósito de estas campañas es verificar que la integración de
+\gls{mldsa}-65 y \gls{mlkem}-768 dentro de \gls{ta}s de \gls{optee} funciona
+correctamente en \gls{qemu}, manteniendo las claves privadas y el resto del
+material sensible en el \gls{sw} y produciendo medidas de round-trip repetibles
+desde la \gls{ca}.
+
+\section{Entorno fijado}
+
+La campaña se ejecuta sobre la misma base descrita en el capítulo 4:
+\gls{optee} 4.4.0, Trusted Firmware-A 2.10.0, U-Boot 2023.07.02, Linux para
+\texttt{aarch64} y un sistema raíz mínimo construido con Buildroot. El entorno
+se arranca sobre la máquina virtual \texttt{virt} de \gls{qemu} con soporte
+para ARM TrustZone.
+
+Las campañas descritas aquí reutilizan la misma base de laboratorio, pero
+evalúan dos parejas \gls{ca}/\gls{ta} distintas:
+
+\begin{itemize}
+    \item \path{optee_example_ml_dsa} + \path{7d1d3f76-9b55-4d7b-a708-c8c57e6fd1d8.ta} para \gls{mldsa}-65;
+    \item \path{optee_example_ml_kem} + \path{d01a5091-c290-46dc-8a6f-e2088ece0d71.ta} para \gls{mlkem}-768.
+\end{itemize}
+
+En ambos casos, la implementación criptográfica integrada corresponde a la
+variante \texttt{clean} procedente de \texttt{PQClean}.
+
+\section{Flujo de automatización}
+
+La figura~\ref{fig:anexo_pipeline_mldsa} resume el flujo común de la validación
+automatizada.
+
+\begin{figure}[h]
+    \centering
+    \input{archivos/tikz/06_pipeline_ml_dsa_validacion.tex}
+    \caption{Pipeline de validación automatizada reutilizado para las campañas de \gls{mldsa} y \gls{mlkem} en \gls{qemu}.}
+    \label{fig:anexo_pipeline_mldsa}
+\end{figure}
+
+El proceso automatizado sigue estos pasos:
+
+\begin{enumerate}
+    \item arrancar el laboratorio \gls{optee}/\gls{qemu};
+    \item iniciar sesión en el Linux del \gls{nw};
+    \item ejecutar la \gls{ca} correspondiente a la campaña;
+    \item recoger la salida del \gls{nw} en \path{serial0.log};
+    \item analizar el log con el parser del proyecto;
+    \item generar artefactos persistentes en formato \texttt{JSON} y \texttt{Markdown}.
+\end{enumerate}
+
+Los scripts implicados en este flujo son \path{scripts/run_qemu_command.sh},
+\path{scripts/run_qemu_ml_dsa.sh}, \path{scripts/run_qemu_ml_kem.sh},
+\path{scripts/parse_ml_dsa_qemu_log.py} y
+\path{scripts/parse_ml_kem_qemu_log.py}.
+
+\section{Campaña de ML-DSA}
+
+La campaña ejecuta veinte iteraciones consecutivas del mismo flujo funcional:
+\texttt{KEYGEN}, \texttt{SIGN} y \texttt{VERIFY}. El mensaje de prueba se fija
+en la propia \gls{ca} para evitar variaciones innecesarias entre ejecuciones.
+
+El criterio mínimo de aceptación es doble:
+
+\begin{itemize}
+    \item obtener exactamente veinte ejecuciones válidas en el log analizado;
+    \item confirmar \texttt{verify\_ok=1} en las veinte iteraciones.
+\end{itemize}
+
+Los artefactos persistidos por el proyecto son:
+
+\begin{itemize}
+    \item \path{documentacion/resultados/optee_ml_dsa_qemu_latest.json};
+    \item \path{documentacion/resultados/optee_ml_dsa_qemu_latest.md}.
+\end{itemize}
+
+Además de las veinte ejecuciones individuales, estos ficheros recogen media,
+mínimo, máximo y desviación típica poblacional para \textit{keygen}, firma y
+verificación. Esta decisión permite defender mejor la estabilidad relativa de la
+campaña sin introducir todavía un análisis estadístico más ambicioso.
+
+En la campaña regenerada durante esta revisión se obtuvieron veinte ejecuciones
+correctas de veinte. Las medias quedaron en 29.5 ms para \textit{keygen},
+22.7 ms para firma y 3.2 ms para verificación. Los mínimos y máximos observados
+fueron 27.3/37.6 ms en \textit{keygen}, 18.0/36.9 ms en firma y 3.0/4.0 ms en
+verificación, con desviaciones típicas poblacionales de 2.09 ms, 4.22 ms y
+0.21 ms respectivamente.
+
+\section{Campaña de ML-KEM}
+
+La segunda campaña ejecuta también veinte iteraciones consecutivas, pero con el
+flujo \texttt{KEYGEN}, \texttt{ENCAPS} y \texttt{DECAPS}. En esta configuración
+de laboratorio, la \gls{ca} compara el secreto compartido obtenido por
+encapsulación con el recuperado tras la decapsulación para verificar que ambos
+coinciden.
+
+El criterio mínimo de aceptación es:
+
+\begin{itemize}
+    \item obtener exactamente veinte ejecuciones válidas en el log analizado;
+    \item confirmar \texttt{shared\_secret\_ok=1} en las veinte iteraciones.
+\end{itemize}
+
+Los artefactos persistidos por el proyecto son:
+
+\begin{itemize}
+    \item \path{documentacion/resultados/optee_ml_kem_qemu_latest.json};
+    \item \path{documentacion/resultados/optee_ml_kem_qemu_latest.md}.
+\end{itemize}
+
+Además de las veinte ejecuciones individuales, estos ficheros recogen media,
+mínimo, máximo y desviación típica poblacional para \textit{keygen},
+encapsulación y decapsulación.
+
+En la campaña regenerada durante esta revisión se obtuvieron veinte secretos
+compartidos correctos de veinte. Las medias quedaron en 30.0 ms para
+\textit{keygen}, 2.9 ms para encapsulación y 17.6 ms para decapsulación. Los
+mínimos y máximos observados fueron 27.1/34.4 ms en \textit{keygen}, 2.5/3.7 ms
+en encapsulación y 16.1/21.1 ms en decapsulación, con desviaciones típicas
+poblacionales de 1.66 ms, 0.40 ms y 1.18 ms respectivamente.
+
+\section{Fuente principal de medida}
+
+Las medidas que se consideran defendibles en esta fase son las observadas desde
+la \gls{ca}, es decir, tiempos de round-trip
+\gls{nw}$\rightarrow$\gls{sw}$\rightarrow$\gls{nw}. La instrumentación interna
+de las \gls{ta}s se conserva como ayuda de depuración, pero no se usa como
+fuente principal de resultados debido a su menor claridad de formato.
+
+\section{Limitaciones}
+
+Este protocolo no pretende estimar el rendimiento absoluto de un dispositivo IoT
+final. Los resultados solo son comparables dentro de la configuración concreta
+del laboratorio actual. Tampoco se incluyen aquí medidas de consumo energético,
+ni una validación sobre Raspberry Pi 3 o \gls{esp32}. Esos aspectos quedan
+reservados para fases posteriores del trabajo.

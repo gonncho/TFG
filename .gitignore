@@ -1,0 +1,22 @@
+.claude/
+.local-deps/
+.venv-optee/
+
+# Embedded repositories are exported without their internal history.
+**/.git/
+
+# Heavy external workspace and build outputs.
+laboratorio/optee/
+**/__pycache__/
+**/CMakeFiles/
+**/build/
+
+# Generated files.
+*.o
+*.o.d
+*.a
+*.pyc
+*.swp
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json

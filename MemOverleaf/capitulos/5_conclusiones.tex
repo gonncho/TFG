@@ -1,0 +1,77 @@
+\chapter{Conclusiones y vías futuras}
+
+\section{Conclusiones}
+
+La fase actualmente consolidada del trabajo permite extraer varias conclusiones
+provisionales relevantes. En primer lugar, \gls{optee} sobre \gls{qemu} se ha
+confirmado como una plataforma útil para arrancar una evaluación experimental de
+seguridad en sistemas embebidos sin depender todavía de hardware físico. La
+separación entre \gls{nw} y \gls{sw}, junto con el uso de \gls{ta}s, ofrece un
+marco adecuado para discutir aislamiento, custodia de secretos y superficie de
+ataque.
+
+En segundo lugar, el baseline definido con los ejemplos de \gls{optee} y con la
+\gls{ta} \texttt{secure\_counter} proporciona una referencia mínima del coste de
+las transiciones entre mundos. Esta línea base es importante porque permite
+separar el overhead de la infraestructura \gls{tee} del coste propio de las
+primitivas criptográficas que se integren posteriormente.
+
+En tercer lugar, se ha conseguido integrar y ejecutar una \gls{ta} de
+\gls{mldsa}-65 dentro del árbol de \texttt{optee\_examples}. La solución
+compila, enlaza, se firma como \gls{ta} válida, se integra en
+\path{optee_examples_ext} y se ha validado en \gls{qemu} mediante una ruta
+automatizada de arranque y ejecución. Además, la implementación sigue una
+política coherente con el objetivo de seguridad adoptado: la clave privada se
+genera y almacena en el \gls{sw} usando almacenamiento persistente del
+\gls{tee}. Tras ampliar la campaña automatizada a 20 ejecuciones, las medidas
+de round-trip desde la \gls{ca} sitúan la media en torno a 29.5 ms para
+\textit{keygen}, 22.7 ms para firma y 3.2 ms para verificación en la
+configuración actual del laboratorio.
+
+En cuarto lugar, ese patrón de integración se ha reutilizado con éxito en una
+segunda \gls{ta} para \gls{mlkem}-768. La \gls{ta} de encapsulamiento y
+decapsulación conserva la clave secreta dentro del \gls{sw}, produce el mismo
+secreto compartido en las veinte ejecuciones automatizadas y deja un segundo
+conjunto de medidas defendibles: 30.0 ms de media en \textit{keygen}, 2.9 ms en
+encapsulación y 17.6 ms en decapsulación. Esto amplía el alcance experimental
+del trabajo más allá del caso de firma y demuestra que la metodología ya no se
+apoya en una sola primitiva PQC.
+
+Finalmente, el papel de \texttt{dpabc} queda aclarado dentro del proyecto. Su
+valor principal no está en constituir el resultado PQC final, sino en actuar
+como caso de referencia para enlazar bibliotecas criptográficas externas dentro
+de una \gls{ta}. Esto evita tratarlo como objetivo principal y ayuda a mantener
+separados baseline, referencia metodológica y entregable PQC propio.
+
+\section{Limitaciones del estado actual}
+
+La principal limitación en este punto ya no es la falta de validación
+funcional, sino el alcance todavía acotado de la campaña experimental. Las
+medidas disponibles proceden de una configuración concreta del laboratorio en
+\gls{qemu}; aunque ya existen campañas de 20 repeticiones tanto para
+\gls{mldsa} como para \gls{mlkem}, sigue faltando una comparación sistemática
+frente a una plataforma física y frente a escenarios de comunicación reales.
+
+Otra limitación importante es la propia naturaleza de \gls{qemu}: aunque aporta
+reproducibilidad y facilita el desarrollo, no permite trasladar directamente los
+resultados de rendimiento a un entorno IoT final. Las medidas futuras deberán
+interpretarse como comparaciones internas dentro del laboratorio, no como cifras
+absolutas del rendimiento esperado en hardware real. Tampoco se han cerrado aún
+medidas de uso de memoria, tamaño de binario en condiciones comparables,
+consumo energético ni una PoC completa de \gls{tls} 1.3 con autenticación
+mutua.
+
+\section{Trabajo futuro}
+
+A partir del estado alcanzado, las siguientes líneas de trabajo son naturales:
+
+\begin{itemize}
+    \item comparar de forma explícita baseline, referencia de integración (\texttt{dpabc}) y primitivas PQC propias ya integradas;
+    \item estudiar una validación posterior sobre Raspberry Pi 3 si el calendario del trabajo lo permite;
+    \item ampliar las medidas con memoria, tamaño de binario y, si la instrumentación lo permite, consumo energético;
+    \item trasladar las lecciones aprendidas a una futura PoC IoT con \gls{esp32}, \gls{espidf}, \textit{wolfSSL} y \gls{tls} 1.3, previsiblemente empezando por \gls{mlkem} para el establecimiento de clave y dejando \gls{mldsa} como segunda fase para certificados y autenticación.
+\end{itemize}
+
+La aportación más importante de la fase actual no es haber cerrado todavía la
+PoC final de IoT, sino haber construido una base experimental trazable sobre la
+que esa PoC podrá apoyarse con menos incertidumbre técnica.

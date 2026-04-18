@@ -1,0 +1,189 @@
+{
+  "all_shared_secret_ok": true,
+  "averages": {
+    "decaps_us": 17572,
+    "encaps_us": 2913,
+    "keygen_us": 29999
+  },
+  "log_path": "/home/goncho/Escritorio/CUARTO/TFG/laboratorio/optee/out/bin/serial0.log",
+  "num_runs": 20,
+  "runs": [
+    {
+      "ct_prefix": "c7cdb1c1129f79938e50644b50b205d9...",
+      "decaps_us": 18446,
+      "encaps_us": 3257,
+      "keygen_us": 34412,
+      "run": 1,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "e26517e8d94e4b4a6e20268933e14ffb...",
+      "decaps_us": 18265,
+      "encaps_us": 2653,
+      "keygen_us": 29905,
+      "run": 2,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "a383986fb49e0a58be4982af8d4e9c09...",
+      "decaps_us": 18734,
+      "encaps_us": 2701,
+      "keygen_us": 28945,
+      "run": 3,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "9456c02736742594ded815a4180c84f6...",
+      "decaps_us": 17145,
+      "encaps_us": 3595,
+      "keygen_us": 30488,
+      "run": 4,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "6839625b2396e72975ecdde2f77481ec...",
+      "decaps_us": 16123,
+      "encaps_us": 2496,
+      "keygen_us": 29716,
+      "run": 5,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "b8476ff3319d46fea3169d7a8c286bc7...",
+      "decaps_us": 16197,
+      "encaps_us": 2632,
+      "keygen_us": 31132,
+      "run": 6,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "e4195a273afd932c23c2443f7dd9563a...",
+      "decaps_us": 18171,
+      "encaps_us": 2594,
+      "keygen_us": 31604,
+      "run": 7,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "073ae17a51fd94daa0c6fe3f08db896d...",
+      "decaps_us": 17470,
+      "encaps_us": 2858,
+      "keygen_us": 31120,
+      "run": 8,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "ed7ef4ad466dc90ddf087b6db5851567...",
+      "decaps_us": 16756,
+      "encaps_us": 3593,
+      "keygen_us": 28358,
+      "run": 9,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "a2160ff2ae8e1b1e1dadad25511b9577...",
+      "decaps_us": 18666,
+      "encaps_us": 2669,
+      "keygen_us": 29061,
+      "run": 10,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "d4195d22cfd5f92a1a21a27b2c260aae...",
+      "decaps_us": 21103,
+      "encaps_us": 2556,
+      "keygen_us": 29589,
+      "run": 11,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "778b797a8a78707acbb63b49bc1bdda8...",
+      "decaps_us": 16303,
+      "encaps_us": 2587,
+      "keygen_us": 30441,
+      "run": 12,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "1f585782e55c34e26de9cb96c4fd6d30...",
+      "decaps_us": 16972,
+      "encaps_us": 3533,
+      "keygen_us": 27094,
+      "run": 13,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "19b5e9c3e8dd2b3e22b7a0bff5323405...",
+      "decaps_us": 16638,
+      "encaps_us": 2703,
+      "keygen_us": 27767,
+      "run": 14,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "6f2b32307f09a38f616ba915cd9234d5...",
+      "decaps_us": 16897,
+      "encaps_us": 2628,
+      "keygen_us": 27077,
+      "run": 15,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "2a184a0c3e4a5dd3cebb3727b58fef53...",
+      "decaps_us": 17404,
+      "encaps_us": 3241,
+      "keygen_us": 30918,
+      "run": 16,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "9bfa906904ac49a5cc1282eb449b9e58...",
+      "decaps_us": 19066,
+      "encaps_us": 3662,
+      "keygen_us": 29917,
+      "run": 17,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "61f6541f5154c19d9d4a7171817f9511...",
+      "decaps_us": 17192,
+      "encaps_us": 3144,
+      "keygen_us": 30857,
+      "run": 18,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "cd2e704f9e633f7920041455a6027aca...",
+      "decaps_us": 17053,
+      "encaps_us": 2527,
+      "keygen_us": 30458,
+      "run": 19,
+      "shared_secret_ok": true
+    },
+    {
+      "ct_prefix": "cb70d695fbc5ba973ed943f11e043d45...",
+      "decaps_us": 16853,
+      "encaps_us": 2643,
+      "keygen_us": 31139,
+      "run": 20,
+      "shared_secret_ok": true
+    }
+  ],
+  "stats": {
+    "decaps_us": {
+      "max_us": 21103,
+      "min_us": 16123,
+      "stdev_us": 1182.29
+    },
+    "encaps_us": {
+      "max_us": 3662,
+      "min_us": 2496,
+      "stdev_us": 403.91
+    },
+    "keygen_us": {
+      "max_us": 34412,
+      "min_us": 27077,
+      "stdev_us": 1658.65
+    }
+  }
+}

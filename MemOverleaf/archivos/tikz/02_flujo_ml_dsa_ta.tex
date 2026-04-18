@@ -1,0 +1,42 @@
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily]
+\tikzset{
+  lane/.style={rounded corners=3pt, minimum width=2.2cm, minimum height=0.58cm, align=center, text=white, font=\bfseries\scriptsize},
+  step/.style={rounded corners=3pt, inner sep=4pt, align=left, font=\scriptsize},
+  phase/.style={font=\bfseries\scriptsize, anchor=east},
+  arrow/.style={->, thick}
+}
+
+\node[lane, fill=blue!70!black] at (2.3,6.65) {CA en NW};
+\node[lane, fill=red!80!black] at (4.9,6.65) {Client API};
+\node[lane, fill=green!55!black] at (7.95,6.65) {TA en SW};
+\node[lane, fill=violet!65!black] at (10.65,6.65) {Almacén};
+
+\node[phase] at (1.15,5.85) {1. KEYGEN};
+\node[draw=blue!55!black, fill=blue!10, step, text width=1.85cm, anchor=west] at (1.45,5.15) {Invoca \texttt{KEYGEN}.};
+\node[draw=red!75!black, fill=red!85, step, text=white, text width=1.15cm, align=center, anchor=west] at (4.35,5.15) {SMC\\sesión};
+\node[draw=green!45!black, fill=green!10, step, text width=2.0cm, anchor=west] at (6.55,5.15) {Genera \texttt{pk/sk}. Devuelve \texttt{pk}.};
+\node[draw=violet!55!black, fill=violet!10, step, text width=1.45cm, anchor=west] at (9.65,5.15) {Guarda \texttt{sk}.};
+
+\draw[arrow] (3.75,5.15) -- (4.35,5.15);
+\draw[arrow] (5.9,5.15) -- (6.55,5.15);
+\draw[arrow] (8.95,5.15) -- (9.65,5.15);
+
+\node[phase] at (1.15,3.85) {2. SIGN};
+\node[draw=blue!55!black, fill=blue!10, step, text width=1.85cm, anchor=west] at (1.45,3.15) {Envía mensaje a firmar.};
+\node[draw=red!75!black, fill=red!85, step, text=white, text width=1.15cm, align=center, anchor=west] at (4.35,3.15) {SMC\\payload};
+\node[draw=green!45!black, fill=green!10, step, text width=2.0cm, anchor=west] at (6.55,3.15) {Lee \texttt{sk} y ejecuta \texttt{ml\_dsa\_sign()}.};
+\node[draw=violet!55!black, fill=violet!10, step, text width=1.45cm, anchor=west] at (9.65,3.15) {Recupera \texttt{sk}.};
+
+\draw[arrow] (3.75,3.15) -- (4.35,3.15);
+\draw[arrow] (5.9,3.15) -- (6.55,3.15);
+\draw[arrow] (9.65,3.15) -- (8.95,3.15);
+
+\node[phase] at (1.15,1.85) {3. VERIFY};
+\node[draw=blue!55!black, fill=blue!10, step, text width=1.85cm, anchor=west] at (1.45,1.15) {Envía mensaje, firma y \texttt{pk}.};
+\node[draw=red!75!black, fill=red!85, step, text=white, text width=1.15cm, align=center, anchor=west] at (4.35,1.15) {SMC\\buffers};
+\node[draw=green!45!black, fill=green!10, step, text width=2.0cm, anchor=west] at (6.55,1.15) {Ejecuta \texttt{ml\_dsa\_verify()} y devuelve \texttt{ok/error}.};
+\node[draw=violet!55!black, fill=violet!10, step, text width=1.45cm, anchor=west] at (9.65,1.15) {No usa \texttt{sk}.};
+
+\draw[arrow] (3.75,1.15) -- (4.35,1.15);
+\draw[arrow] (5.9,1.15) -- (6.55,1.15);
+\end{tikzpicture}

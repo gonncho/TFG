@@ -1,0 +1,132 @@
+<mxfile host="app.diagrams.net" version="21.0.0">
+  <diagram name="Stack Software OP-TEE" id="optee-stack">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- TÍTULO -->
+        <mxCell id="title" value="Stack de Software OP-TEE — Entorno QEMU ARM v8" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="130" y="15" width="910" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Column labels -->
+        <mxCell id="col_nw_label" value="MUNDO NORMAL (Normal World)" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;fontStyle=1;fontColor=#0050ef;" vertex="1" parent="1">
+          <mxGeometry x="40" y="65" width="430" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="col_sw_label" value="MUNDO SEGURO (Secure World)" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=1;fontColor=#006600;" vertex="1" parent="1">
+          <mxGeometry x="700" y="65" width="430" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- TrustZone barrier -->
+        <mxCell id="barrier" value="" style="endArrow=none;startArrow=none;html=1;strokeColor=#FF0000;strokeWidth=3;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="585" y="60" />
+              <mxPoint x="585" y="720" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="barrier_label" value="TrustZone&lt;br/&gt;Barrera HW" style="text;html=1;strokeColor=none;fillColor=#FF0000;align=center;verticalAlign=middle;fontSize=10;fontColor=#FF0000;fontStyle=1;rounded=4;" vertex="1" parent="1">
+          <mxGeometry x="547" y="350" width="75" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ======= LAYER 1: User Apps ======= -->
+        <mxCell id="layer1_title" value="Capa 5 — Aplicaciones" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="115" width="250" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ca_app" value="&lt;b&gt;Client Application (CA)&lt;/b&gt;&lt;br/&gt;ml_dsa_demo · secure_counter · hello_world&lt;br/&gt;&lt;i&gt;Proceso de espacio de usuario Linux&lt;/i&gt;" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="138" width="430" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ta_app" value="&lt;b&gt;Trusted Application (TA)&lt;/b&gt;&lt;br/&gt;ml_dsa_ta.c · secure_counter_ta.c&lt;br/&gt;&lt;i&gt;Binario ELF firmado — cargado por OP-TEE OS&lt;/i&gt;" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="700" y="138" width="430" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ======= LAYER 2: APIs ======= -->
+        <mxCell id="layer2_title" value="Capa 4 — APIs Estándar (GlobalPlatform)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="218" width="350" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tee_client_api" value="&lt;b&gt;TEE Client API&lt;/b&gt;&lt;br/&gt;libteec.so&lt;br/&gt;TEEC_InitializeContext · TEEC_OpenSession&lt;br/&gt;TEEC_InvokeCommand · TEEC_CloseSession" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="240" width="430" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tee_internal_api" value="&lt;b&gt;TEE Internal Core API&lt;/b&gt;&lt;br/&gt;utee_syscalls.h&lt;br/&gt;TEE_GenerateRandom · TEE_OpenPersistentObject&lt;br/&gt;TEE_WriteObjectData · TEE_ReadObjectData · TEE_Panic" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="700" y="240" width="430" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- ======= LAYER 3: Daemon + OP-TEE OS ======= -->
+        <mxCell id="layer3_title" value="Capa 3 — Soporte + SO Seguro" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="335" width="300" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tee_supplicant" value="&lt;b&gt;tee-supplicant&lt;/b&gt;&lt;br/&gt;Proceso demonio Normal World&lt;br/&gt;Acceso a FS para binarios TA (.ta)&lt;br/&gt;RPC desde Secure World" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="360" width="270" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="optee_client" value="&lt;b&gt;optee-client&lt;/b&gt;&lt;br/&gt;libteec + tee-supplicant&lt;br/&gt;Paquete de soporte NW" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="330" y="360" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="optee_os" value="&lt;b&gt;OP-TEE OS&lt;/b&gt; (v4.4.0)&lt;br/&gt;Sistema operativo del Secure World&lt;br/&gt;Gestión de TAs, memoria segura, IRQ&lt;br/&gt;Pager, Secure Storage backend" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="700" y="360" width="430" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- ======= LAYER 4: Kernel ======= -->
+        <mxCell id="layer4_title" value="Capa 2 — Kernel" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="455" width="250" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="linux_kernel" value="&lt;b&gt;Linux Kernel&lt;/b&gt; (con Buildroot)&lt;br/&gt;Driver /dev/tee0 (optee_armtz.ko)&lt;br/&gt;Interfaz SMC hacia TF-A&lt;br/&gt;Gestión de memoria, procesos, I/O" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="478" width="430" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- ======= LAYER 5: TF-A ======= -->
+        <mxCell id="layer5_bg" value="" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="40" y="580" width="1090" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="tfa_label" value="&lt;b&gt;TF-A / ATF (Trusted Firmware-A) — EL3 — Monitor de Seguridad&lt;/b&gt;&lt;br/&gt;Secure Monitor Calls (SMC) — Gestiona transiciones entre mundos — U-Boot bootloader integrado (QEMU)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="585" width="1070" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ======= LAYER 6: Hardware ======= -->
+        <mxCell id="hw_bg" value="" style="rounded=8;whiteSpace=wrap;html=1;fillColor=#d0d0d0;strokeColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="40" y="670" width="1090" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="hw_label" value="&lt;b&gt;Hardware: ARM Cortex-A (QEMU aarch64-softmmu | Raspberry Pi 3 BCM2837)&lt;/b&gt;&lt;br/&gt;Extensiones TrustZone — EL0/EL1 (Normal) + SEL0/SEL1 (Secure) + EL3 (Monitor)&lt;br/&gt;2 CPUs emuladas, 1 GB RAM (QEMU), Dispositivo virtual /dev/tee0" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="50" y="675" width="1070" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Vertical arrows indicating flow -->
+        <mxCell id="arr_nw_down" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6c8ebf;strokeWidth=2;endArrow=open;endFill=0;" edge="1" source="ca_app" target="tee_client_api" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr_nw_down2" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6c8ebf;strokeWidth=2;endArrow=open;endFill=0;" edge="1" source="tee_client_api" target="tee_supplicant" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr_nw_down3" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6c8ebf;strokeWidth=2;endArrow=open;endFill=0;" edge="1" source="tee_supplicant" target="linux_kernel" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr_sw_down" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#82b366;strokeWidth=2;endArrow=open;endFill=0;" edge="1" source="ta_app" target="tee_internal_api" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr_sw_down2" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#82b366;strokeWidth=2;endArrow=open;endFill=0;" edge="1" source="tee_internal_api" target="optee_os" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Cross-world arrow -->
+        <mxCell id="arr_cross" value="SMC / IOCTL&lt;br/&gt;/dev/tee0" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#FF0000;strokeWidth=2;fontColor=#FF0000;fontStyle=1;fontSize=10;" edge="1" source="linux_kernel" target="optee_os" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Version info -->
+        <mxCell id="versions" value="Versiones: OP-TEE OS 4.4.0 · TF-A v2.10.0 · QEMU 8.x (aarch64) · Linux (Buildroot) · optee-client 4.4.0" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=10;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="755" width="1090" height="20" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

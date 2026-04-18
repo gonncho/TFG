@@ -1,0 +1,30 @@
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily]
+\tikzset{
+  attack/.style={rounded corners=4pt, line width=0.9pt, text width=3.2cm, inner sep=6pt, align=center, font=\scriptsize},
+  core/.style={ellipse, draw=orange!80!black, fill=orange!15, minimum width=3.2cm, minimum height=1.55cm, align=center, font=\bfseries\small},
+  result/.style={rounded corners=4pt, line width=0.9pt, text width=3.5cm, inner sep=6pt, align=center, font=\scriptsize},
+  footer/.style={draw=green!45!black, fill=green!12, rounded corners=3pt, text width=11.8cm, inner sep=5pt, align=left, font=\scriptsize}
+}
+
+\node[attack, draw=red!55!black, fill=red!14] (shor) at (1.8,4.8) {\textbf{Shor}
+
+rompe RSA, DH y ECC};
+\node[attack, draw=yellow!60!black, fill=yellow!18] (grover) at (10.2,4.8) {\textbf{Grover}
+
+reduce la seguridad efectiva de primitivas simetricas};
+\node[core] (q) at (6.0,4.0) {Computacion\\cuantica};
+
+\draw[->, thick, red!65!black] (3.45,4.62) -- (4.3,4.25);
+\draw[->, thick, yellow!50!black] (8.55,4.62) -- (7.7,4.25);
+
+\node[result, draw=red!55!black, fill=red!10] at (1.8,2.25) {\textbf{Impacto asimetrico}
+
+la PKI clasica deja de ser fiable a largo plazo};
+\node[result, draw=yellow!60!black, fill=yellow!12] at (10.2,2.25) {\textbf{Impacto simetrico}
+
+hace falta aumentar margenes y tamanos de clave};
+
+\node[footer] at (6.0,0.35) {\textbf{Consecuencia estructural}
+
+La migracion PQC separa dos respuestas: sustituir los mecanismos de clave publica vulnerables y revisar los parametros de las primitivas simetricas. En este trabajo, eso se traduce en ML-KEM para intercambio de clave y ML-DSA/SLH-DSA para autenticacion resistente a futuro.};
+\end{tikzpicture}

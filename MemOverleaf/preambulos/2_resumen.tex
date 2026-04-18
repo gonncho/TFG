@@ -1,0 +1,32 @@
+\chapter*{Resumen}
+
+Este trabajo estudia la viabilidad de integrar criptografía post-cuántica en un
+entorno de ejecución seguro orientado a sistemas IoT. El objetivo final del
+proyecto es llegar a una PoC con \gls{tls} 1.3 y autenticación mutua en una
+plataforma embebida, pero la fase actualmente consolidada se ha desarrollado
+sobre \gls{optee} 4.4.0 ejecutado en \gls{qemu} como banco de pruebas
+reproducible.
+
+La memoria combina tres planos. En primer lugar, revisa el estado del arte
+sobre la amenaza cuántica, la terminología actual del \gls{nist}, el papel de
+los \gls{tee} y la relación entre \gls{pqc}, \gls{tls} 1.3 y las restricciones
+de IoT. En segundo lugar, documenta el despliegue del laboratorio basado en
+\gls{optee}, la validación del flujo \gls{ca}--\gls{ta} con ejemplos de
+referencia y el desarrollo de una \gls{ta} propia sencilla
+(\texttt{secure\_counter}) para caracterizar el coste base de las transiciones
+entre el \gls{nw} y el \gls{sw}. En tercer lugar, presenta la integración de
+dos primitivas PQC aprobadas por \gls{nist}: \gls{mldsa}-65 para firma digital
+y \gls{mlkem}-768 para encapsulamiento de claves, ambas ejecutadas dentro de
+\gls{ta}s que mantienen el material sensible en almacenamiento seguro del
+\gls{tee}.
+
+Las campañas experimentales más recientes ejecutan veinte iteraciones
+consecutivas por algoritmo en \gls{qemu}. En \gls{mldsa}, todas las
+verificaciones resultaron correctas, con medias de 29.5 ms en
+\textit{keygen}, 22.7 ms en firma y 3.2 ms en verificación. En \gls{mlkem},
+todas las ejecuciones produjeron el mismo secreto compartido, con medias de
+30.0 ms en \textit{keygen}, 2.9 ms en encapsulación y 17.6 ms en
+decapsulación. A partir de esta base, el siguiente salto natural es una
+validación fuera de \gls{qemu}, previsiblemente sobre Raspberry Pi 3 si se
+dispone de hardware, antes de proyectar una PoC final con \gls{esp32},
+\gls{espidf}, \textit{wolfSSL} y \gls{tls} 1.3.

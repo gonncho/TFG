@@ -1,0 +1,228 @@
+\chapter{Estado del arte}
+
+\section{Amenaza cuántica, transición criptográfica y estándares PQC}
+
+Los sistemas de clave pública que sostienen buena parte de la seguridad actual
+---RSA, Diffie-Hellman y criptografía de curva elíptica--- descansan sobre
+problemas que son intratables en la práctica para computadores clásicos con los
+tamaños de clave habituales. Ese equilibrio cambia en presencia de computación
+cuántica a gran escala. En 1994, Peter Shor mostró que la factorización y el
+logaritmo discreto admiten algoritmos cuánticos de tiempo polinómico
+\cite{Shor1994}, resultado que desarrolló con más detalle en una publicación
+posterior \cite{Shor1997}. La consecuencia es conocida: un adversario cuántico
+con capacidad suficiente podría comprometer los mecanismos de clave pública hoy
+más desplegados.
+
+El efecto sobre la criptografía simétrica es distinto. El algoritmo de Grover
+\cite{Grover1996} no rompe directamente los esquemas simétricos, pero sí reduce
+su seguridad efectiva mediante una aceleración cuadrática de las búsquedas. En
+la práctica, esto obliga a revisar tamaños de clave y márgenes de seguridad,
+aunque el impacto es menos disruptivo que el descrito por Shor para la
+criptografía asimétrica.
+
+Ante este escenario, el NIST impulsó desde 2016 el proceso de estandarización
+de criptografía post-cuántica \cite{NISTpqc}. El resultado principal llegó en
+agosto de 2024 con la publicación de FIPS 203, FIPS 204 y FIPS 205, que
+definen respectivamente \gls{mlkem}, \gls{mldsa} y \gls{slhdsa}
+\cite{FIPS203,FIPS204,FIPS205}. Además, el propio NIST considera que estos tres
+estándares deben constituir la base de la mayor parte de las primeras
+implantaciones y mantiene abierta la estandarización de algoritmos adicionales,
+entre ellos HQC como \gls{kem} de respaldo y diversidad algorítmica
+\cite{NISTpqc,NISTPQCStandardization}.
+
+Conviene distinguir con precisión tres funciones criptográficas que a veces se
+mezclan en el discurso general. Un \gls{kem} no cifra mensajes directamente:
+encapsula un secreto compartido aleatorio que después se usa como base para
+derivar claves simétricas. Un esquema de firma digital autentica identidad y
+origen de los datos. El cifrado asimétrico clásico, en cambio, protege
+directamente un mensaje bajo la clave pública del destinatario. Esta distinción
+es importante porque el proceso actual de migración post-cuántica se apoya sobre
+todo en \gls{kem}s y firmas, que son precisamente las dos piezas críticas en
+protocolos como \gls{tls} 1.3.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{llll}
+        \hline
+        Esquema & Estado NIST & Tipo & Papel principal \\
+        \hline
+        ML-KEM & FIPS 203 & KEM & Establecimiento de clave \\
+        ML-DSA & FIPS 204 & Firma & Autenticación digital \\
+        SLH-DSA & FIPS 205 & Firma & Alternativa conservadora basada en hash \\
+        HQC & En estandarización & KEM & Diversidad frente a ML-KEM \\
+        \hline
+    \end{tabular}
+    \caption{Esquemas PQC más relevantes en esta memoria y su función principal.}
+    \label{tab:pqc_esquemas_tfg}
+\end{table}
+
+A lo largo de esta memoria se emplean los nombres oficiales definidos por el
+NIST ---ML-KEM, ML-DSA y SLH-DSA---. Las denominaciones históricas Kyber,
+Dilithium y SPHINCS+ solo se usan como referencia contextual cuando ayudan a
+conectar documentación previa con la nomenclatura actual.
+
+Desde el punto de vista de la amenaza, conviene separar dos efectos distintos.
+Por un lado, el algoritmo de Shor compromete la base matemática de buena parte
+de la criptografía asimétrica clásica, lo que afecta de forma directa a
+mecanismos como RSA, Diffie-Hellman o la criptografía de curva elíptica. Por
+otro, el algoritmo de Grover no rompe del mismo modo las primitivas simétricas,
+pero sí reduce su margen efectivo de seguridad y obliga a revisar tamaños de
+clave y parámetros de diseño.
+
+La respuesta normativa también se organiza por funciones. Los \gls{kem}s
+post-cuánticos ---con \gls{mlkem} como estándar principal y HQC todavía en
+proceso de estandarización--- se orientan al establecimiento de secreto
+compartido. Las firmas post-cuánticas ---\gls{mldsa} y \gls{slhdsa}--- cubren el
+plano de autenticación e integridad. Esta separación funcional es especialmente
+útil en \gls{tls} 1.3, porque permite analizar de forma independiente la
+migración del intercambio de claves y la migración de la autenticación basada en
+certificados.
+
+\section{Entornos de Ejecución Confiable}
+
+Un \gls{tee}, según la arquitectura de GlobalPlatform \cite{GlobalPlatformArch},
+es un entorno de ejecución que convive con el sistema operativo principal pero
+ofrece garantías reforzadas de aislamiento, integridad y confidencialidad para
+el código y los datos que aloja. No equivale a un \textit{secure element}
+dedicado ni a una simple técnica de separación software: su objetivo es
+proporcionar un dominio de ejecución confiable sobre el mismo procesador
+principal, apoyado en mecanismos hardware.
+
+La separación fundamental se articula en dos dominios. El \gls{ree} o
+\gls{nw} ejecuta el sistema operativo generalista y las aplicaciones
+convencionales. El \gls{sw}, en cambio, aloja el sistema operativo confiable y
+las \gls{ta}s. La propiedad crítica es que los recursos asignados al mundo
+seguro quedan fuera del alcance del mundo normal incluso si este último ha sido
+comprometido a nivel privilegiado.
+
+En arquitecturas ARM, esta separación se materializa mediante TrustZone
+\cite{ARMTrustZone}. El \textit{Secure Monitor}, que opera en el nivel de
+privilegio más alto, coordina las transiciones entre mundos y arbitra las
+llamadas \textit{SMC}. Sobre esa base se construyen las propiedades que
+interesan aquí: aislamiento de ejecución, custodia de secretos,
+integridad del software confiable y control explícito de la superficie de
+interacción entre el mundo normal y el seguro.
+
+El modelo se completa con una cadena de arranque seguro. Mediante una
+\textit{chain of trust}, cada etapa de \textit{boot} verifica criptográficamente
+la siguiente antes de cederle el control. En términos prácticos, esto permite
+argumentar que no basta con ejecutar una primitiva criptográfica en el
+\gls{sw}: también importa que el propio entorno que la ejecuta haya llegado a
+ese estado sin alteraciones previas.
+
+\section{OP-TEE como plataforma de referencia}
+
+\gls{optee} es una implementación abierta de \gls{tee} mantenida en el entorno
+de TrustedFirmware.org y alineada con las especificaciones de GlobalPlatform
+\cite{LinaroOPTEE,OPTEEDocs}. Su interés en este trabajo no está en ser el destino
+final de la PoC, sino en ofrecer una plataforma reproducible para estudiar la
+ejecución segura de primitivas PQC, el aislamiento de claves privadas y el coste
+de interacción entre \gls{nw} y \gls{sw}.
+
+Su arquitectura puede leerse en cuatro cuadrantes: mundo normal y mundo seguro,
+cada uno dividido en espacio de usuario y de núcleo. En el lado del
+\gls{nw} aparecen la \gls{ca}, la biblioteca \texttt{libteec} que implementa la
+TEE Client API \cite{GlobalPlatformClientAPI}, y el demonio
+\texttt{tee-supplicant}, necesario para operaciones auxiliares como acceso al
+sistema de ficheros. En el núcleo Linux residen el subsistema TEE, el driver de
+OP-TEE y la traducción final a llamadas SMC. En el \gls{sw}, las \gls{ta}s
+dinámicas usan la TEE Internal Core API \cite{GlobalPlatformInternalAPI},
+mientras que el núcleo de OP-TEE gestiona memoria, sesiones, planificación y
+servicios internos.
+
+\begin{figure}[h]
+    \centering
+    \input{archivos/tikz/01_arquitectura_trustzone.tex}
+    \caption{Arquitectura de ARM TrustZone sobre OP-TEE: Normal World (azul) con aplicación cliente (CA) y pila del sistema operativo, Secure World (verde) con Trusted Applications (TAs) y OP-TEE OS, separados por barrera SMC (rojo). La clave privada se custodia únicamente en el mundo seguro.}
+    \label{fig:arquitectura_trustzone}
+\end{figure}
+
+El ciclo de vida de una interacción CA--TA sigue la secuencia habitual de la
+TEE Client API: inicialización de contexto, apertura de sesión, invocación de
+comandos y cierre ordenado. El hecho de que esta interfaz esté estandarizada es
+relevante porque separa con claridad dos planos del problema: la lógica de la
+\gls{ca} en el \gls{nw} y la implementación segura de la \gls{ta} en el
+\gls{sw}. Para un trabajo como este, esa separación ayuda a argumentar qué datos
+pueden circular entre mundos y cuáles deben permanecer confinados.
+
+La documentación oficial de \gls{optee} distingue primero entre
+\textit{Pseudo TAs}, integradas en el propio núcleo seguro, y \textit{user mode
+TAs}, que son las aplicaciones seguras habituales cargadas en el \gls{sw} cuando
+una entidad del \gls{ree} abre sesión con su \gls{uuid} \cite{OPTEETrustedApps}.
+Dentro de estas últimas existen tres ubicaciones soportadas: \textit{Early TAs},
+enlazadas en una sección especial del \textit{core blob}; \textit{REE
+filesystem TAs}, distribuidas como ficheros \texttt{.ta} firmados y
+opcionalmente cifrados en el sistema de ficheros del \gls{ree}; y
+\textit{Secure Storage TAs}, instaladas previamente y mantenidas en la base de
+datos de \gls{ta}s del TEE \cite{OPTEETrustedApps}. En esta memoria interesan
+especialmente las \textit{REE filesystem TAs}, porque separan el binario de la
+\gls{ta} del núcleo de \gls{optee} y permiten iterar sobre nuevas aplicaciones
+sin reconstruir completamente el TEE, manteniendo además la verificación de la
+firma en el lado seguro.
+
+Para el trabajo experimental se ha utilizado \gls{qemu} en emulación de sistema
+sobre ARMv8 de 64 bits mediante \texttt{qemu-system-aarch64}. La documentación
+oficial describe esta vía como la herramienta para simular máquinas ARM de
+64 bits y presenta la máquina \texttt{virt} como una plataforma general para
+invitados AArch64, adecuada para arrancar Linux, automatizar campañas y depurar
+escenarios reproducibles sin depender todavía de hardware final
+\cite{QEMUArmSystem,QEMUSystemIntro}.
+
+\section{TLS 1.3, PQC y restricciones de IoT}
+
+\gls{tls} 1.3 es el marco protocolario más relevante para el objetivo final del
+trabajo. El estándar \cite{RFC8446} define un \textit{handshake} con tres bloques
+funcionales bien diferenciados: intercambio de claves, parámetros de servidor y
+autenticación. Esta separación es importante porque permite razonar con
+precisión dónde encaja cada primitiva post-cuántica. Un \gls{kem} como
+\gls{mlkem} afecta al establecimiento del secreto compartido; una firma como
+\gls{mldsa} o \gls{slhdsa} afecta a la autenticación basada en certificados.
+
+Desde el punto de vista de diseño, esta división explica por qué muchas rutas de
+migración empiezan por el intercambio de claves antes que por la PKI completa.
+Introducir un \gls{kem} post-cuántico en \gls{tls} 1.3 aborda directamente el
+problema del secreto compartido frente a ataques de tipo \textit{harvest now,
+decrypt later}. Pasar además a certificados y firmas post-cuánticas exige
+resolver tamaños mayores, compatibilidad de artefactos PKI y gestión operativa
+de credenciales. En este trabajo, esa diferencia justifica que \gls{mlkem} y
+\gls{mldsa} no tengan exactamente el mismo peso ni la misma urgencia en la hoja
+de ruta experimental.
+
+La presión adicional viene de las restricciones propias de IoT. En plataformas
+embebidas no basta con que el algoritmo sea seguro: también importan el tamaño
+de clave pública, el tamaño de firma o ciphertext, el coste de cómputo durante
+el \textit{handshake}, el uso de RAM y la huella final en binario. Por eso el
+problema no se reduce a ``usar PQC'', sino a determinar si puede integrarse en
+una pila de comunicación real sin que el dispositivo deje de ser viable.
+
+En términos de soporte práctico, wolfSSL ya ofrece integración de algoritmos
+post-cuánticos en su ecosistema, incluyendo soporte de \gls{mlkem},
+\gls{mldsa} y modos híbridos en \textit{(D)TLS} 1.3 \cite{WolfSSLPQC}. Esto lo
+convierte en un candidato razonable para una PoC embebida. Por el lado de
+Espressif, la documentación oficial de \texttt{ESP-TLS} indica que \gls{espidf}
+usa MbedTLS por defecto, pero permite registrar una pila TLS alternativa y
+documenta explícitamente el uso de wolfSSL mediante el componente
+\texttt{esp-wolfssl} \cite{ESPTLSDocs}. La combinación \gls{espidf} +
+\texttt{ESP-TLS} + wolfSSL es, por tanto, técnicamente plausible y está alineada
+con el objetivo final del trabajo.
+
+\section{Relación entre PQC y entornos seguros}
+
+La criptografía post-cuántica y los \gls{tee}s no resuelven el mismo problema,
+pero se refuerzan mutuamente. PQC protege la solidez criptográfica de los
+esquemas frente a un adversario con capacidad cuántica futura. El \gls{tee}
+protege la ejecución local de esos esquemas y la custodia de material sensible
+frente a compromisos software del dispositivo. Una solución basada solo en PQC
+puede seguir siendo débil si la clave privada se expone en un entorno no
+aislado; un \gls{tee} sin primitivas resistentes a computación cuántica solo
+protege mejor algoritmos que seguirían siendo vulnerables a largo plazo.
+
+Esta complementariedad es especialmente pertinente en dispositivos IoT, donde el
+margen de recursos es pequeño y la vida útil suele ser larga. En un escenario de
+autenticación mutua, las claves privadas, secretos compartidos y estados de
+sesión son candidatos naturales a permanecer dentro del \gls{sw}. Desde esa
+perspectiva, el laboratorio con \gls{optee} y \gls{qemu} permite estudiar el
+plano de aislamiento y custodia de secretos, mientras que la futura integración
+con \gls{esp32}, wolfSSL y \gls{tls} 1.3 responderá a la pregunta
+complementaria de si ese planteamiento sigue siendo viable cuando se traslada a
+una plataforma embebida real.

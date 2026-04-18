@@ -1,0 +1,466 @@
+\chapter{Diseño y resolución del trabajo realizado}
+
+\section{Entorno de experimentación}
+
+El trabajo experimental se ha realizado sobre un entorno virtualizado que reproduce la arquitectura de un dispositivo ARMv8 con soporte para ARM TrustZone. Se ha optado por QEMU en su variante \texttt{aarch64-softmmu}, que permite ejecutar un sistema completo sin necesidad de hardware físico.
+
+\begin{figure}[h]
+    \centering
+    \input{archivos/tikz/05_stack_software_optee.tex}
+    \caption{Pila de software OP-TEE: desde aplicaciones cliente en el Mundo Normal (arriba azul), pasando por APIs GlobalPlatform, kernel Linux, hasta OP-TEE OS y TF-A en el Mundo Seguro (verde), separados por la barrera TrustZone (EL3). Hardware ARM aarch64 en la base.}
+    \label{fig:stack_software}
+\end{figure}
+
+La pila de software desplegada se compone de los siguientes elementos:
+
+\begin{itemize}
+    \item \textbf{OP-TEE 4.4.0} como implementación del TEE, responsable de gestionar las TAs en el Mundo Seguro.
+    \item \textbf{ARM Trusted Firmware v2.10.0}, que proporciona la cadena de arranque seguro mediante los niveles BL1, BL2 y BL31.
+    \item \textbf{U-Boot 2023.07.02} como cargador de arranque del Mundo Normal.
+    \item Un \textbf{núcleo Linux} compilado para \texttt{aarch64}, que actúa como sistema operativo del Mundo Normal.
+    \item Un \textbf{sistema de ficheros raíz} mínimo basado en Buildroot, con las herramientas necesarias para ejecutar las CAs y comunicarse con el TEE a través de \texttt{tee-supplicant} y \texttt{libteec}.
+\end{itemize}
+
+Una característica útil de este entorno es que expone dos consolas serie independientes: el puerto 54320 da acceso a la consola Linux del Mundo Normal, y el puerto 54321 muestra la traza de depuración del Mundo Seguro (OP-TEE). Esto permite observar ambos mundos a la vez durante la ejecución, lo que resulta muy práctico para verificar el flujo CA-TA e inspeccionar operaciones que, por diseño, no son visibles desde el Mundo Normal.
+
+En conjunto, el entorno es reproducible y no requiere hardware dedicado, lo que simplifica bastante la parte logística del trabajo experimental.
+
+\section{Validación del entorno con aplicaciones de ejemplo}
+
+Antes de desarrollar TAs propias conviene verificar que el entorno funciona correctamente y que la comunicación entre Mundo Normal y Mundo Seguro se realiza como se espera. Para ello se han ejecutado y analizado tres de las aplicaciones de ejemplo de OP-TEE: \texttt{hello\_world}, \texttt{aes} y \texttt{random}. Cada una ejercita un aspecto diferente de la arquitectura TEE y, tomadas juntas, permiten validar los mecanismos sobre los que se apoyarán las fases experimentales posteriores.
+
+\paragraph{Hello World: verificación del flujo CA--TA.}
+
+La aplicación \texttt{hello\_world} es el caso de prueba más elemental para verificar la comunicación entre CA y TA. El funcionamiento es sencillo: la CA envía el número 42 a la TA en el Mundo Seguro, la TA lo incrementa en uno y devuelve 43 al Mundo Normal.
+
+Desde el Mundo Normal la ejecución muestra la invocación y el resultado. Pero es la traza del Mundo Seguro la que revela el ciclo de vida completo. Primero se busca la TA por su UUID (\path{8aaaf200-2450-11e4-abe2-0002a5d5c51b}), luego el cargador \texttt{ldelf} carga el binario ELF en memoria segura, y después se ejecutan secuencialmente los puntos de entrada definidos por la TEE Internal Core API de GlobalPlatform: \texttt{TA\_CreateEntryPoint} y \texttt{TA\_OpenSessionEntryPoint} para iniciar la sesión; la función \texttt{inc\_value} que recibe el 42 y devuelve el 43; y \texttt{TA\_CloseSessionEntryPoint} y \texttt{TA\_DestroyEntryPoint} para el cierre ordenado.
+
+Este ejemplo valida el flujo completo CA$\leftrightarrow$TA: creación de
+sesión, invocación de comandos con paso de parámetros y cierre de sesión.
+También permite observar la estrategia de búsqueda de binarios TA que usa
+OP-TEE: primero como \textit{Early TA} (embebida en la imagen de OP-TEE),
+después en el almacenamiento seguro y, si no aparece en ninguno de los dos, se
+carga desde el sistema de ficheros del Mundo Normal a través de
+\texttt{tee-supplicant}.
+
+\paragraph{AES: operaciones criptográficas en el Mundo Seguro.}
+
+La aplicación \texttt{aes} muestra la capacidad del Mundo Seguro para realizar operaciones de cifrado simétrico de forma aislada. El flujo es el siguiente: se prepara la sesión, se carga la clave AES, se establece el vector de inicialización (IV), se cifra un buffer de datos y luego se descifra. Al final se verifica que el texto en claro original coincide con el resultado del descifrado.
+
+La traza del Mundo Seguro permite seguir cada etapa a través de las funciones internas de la TA: \texttt{alloc\_resources} para reservar los objetos criptográficos, \texttt{set\_aes\_key} para cargar el material de clave, \texttt{reset\_aes\_iv} para configurar el IV y \texttt{cipher\_buffer} para ejecutar el cifrado y el descifrado.
+
+Lo relevante desde el punto de vista de la seguridad es que la clave se carga y
+se usa exclusivamente dentro del Mundo Seguro. A través de la frontera entre
+mundos solo transitan el texto en claro y el texto cifrado; la clave AES nunca
+sale del perímetro del TEE. Esto ilustra de forma directa la propiedad de
+aislamiento de material criptográfico que ofrece TrustZone.
+
+\paragraph{Random: generación de aleatoriedad confiable.}
+
+La aplicación \texttt{random} ejercita la generación de datos aleatorios de calidad criptográfica desde el Mundo Seguro. En este caso la TA genera 16 bytes que se usan para componer un UUID, que se presenta como resultado en la consola del Mundo Normal. La traza del Mundo Seguro confirma la operación.
+
+La fuente de aleatoriedad usada por la TA es la que proporciona OP-TEE: se apoya en el TRNG hardware cuando está disponible o, en su defecto, en un PRNG seguro gestionado internamente por el SO seguro. En cualquier caso, esta fuente permanece aislada del Mundo Normal, lo que impide que un componente comprometido en el SO convencional pueda predecir o influir en los valores generados.
+
+Cabe señalar que la aleatoriedad confiable es un requisito básico para cualquier operación criptográfica ---generación de claves, IVs, \textit{nonces}, valores efímeros en protocolos de establecimiento de clave--- así que validar esto en una etapa temprana tiene sentido: garantiza que las fases experimentales posteriores, especialmente las relacionadas con primitivas PQC, parten de una base sólida.
+
+\section{Desarrollo de una TA/CA personalizada}
+
+Con el entorno validado, el siguiente paso es desarrollar una TA propia que demuestre almacenamiento de estado en el SW y operaciones que dependen de ese estado entre invocaciones sucesivas. La aplicación resultante se llama \texttt{secure\_counter}.
+
+\paragraph{Diseño.}
+
+La TA expone dos comandos a través de la TEE Internal Core API:
+
+\begin{itemize}
+    \item \texttt{CMD\_SET\_BASE}: recibe un entero sin signo de 32 bits desde el NW y lo almacena en la estructura de estado de la sesión, que reside en memoria segura y nunca es accesible desde el NW.
+    \item \texttt{CMD\_GET\_DOUBLED}: devuelve el doble del valor almacenado. La CA solo recibe el resultado; el valor base permanece en el SW.
+\end{itemize}
+
+El estado de sesión se gestiona mediante un puntero \texttt{sess\_ctx} que la TA reserva con \texttt{TEE\_Malloc} en \texttt{TA\_OpenSessionEntryPoint} y libera en \texttt{TA\_CloseSessionEntryPoint}. Este mecanismo permite que cada sesión mantenga su propio estado independiente.
+
+\paragraph{Medición de tiempos.}
+
+Se han instrumentado tanto la CA como la TA para medir el coste de las transiciones entre mundos.
+
+Desde el NW, la CA usa \texttt{clock\_gettime(CLOCK\_MONOTONIC)} inmediatamente antes y después de cada llamada a \texttt{TEEC\_InvokeCommand}. Esto captura el tiempo de ida y vuelta completo: espacio de usuario del NW $\rightarrow$ driver TEE (\texttt{ioctl}) $\rightarrow$ SMC $\rightarrow$ OP-TEE $\rightarrow$ TA $\rightarrow$ vuelta.
+
+Desde el SW, la TA usa \texttt{TEE\_GetSystemTime} al inicio y al final de cada manejador de comando, lo que mide únicamente el tiempo de ejecución dentro del SW, sin incluir el coste de la transición.
+
+\paragraph{Resultados.}
+
+La figura~\ref{fig:secure_counter} muestra la salida de la ejecución. La CA invoca los dos comandos dos veces consecutivas, primero con base 21 y luego con base 100.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{archivos/secure_counter_result.png}
+    \caption{Salida de \texttt{optee\_example\_secure\_counter}. Izquierda: traza del SW. Derecha: salida de la CA en el NW con medidas de tiempo.}
+    \label{fig:secure_counter}
+\end{figure}
+
+Los tiempos de round-trip medidos desde la CA se recogen en la tabla~\ref{tab:secure_counter_timing}.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{lc}
+        \hline
+        Invocación & Round-trip (µs) \\
+        \hline
+        SET\_BASE(21) --- primera llamada & 886 \\
+        GET\_DOUBLED --- con base 21      & 829 \\
+        SET\_BASE(100)                    & 610 \\
+        GET\_DOUBLED --- con base 100     & 628 \\
+        \hline
+    \end{tabular}
+    \caption{Tiempos de round-trip NW$\rightarrow$SW$\rightarrow$NW medidos desde la CA.}
+    \label{tab:secure_counter_timing}
+\end{table}
+
+La primera llamada es la más costosa (~886 µs) porque incluye la carga del binario ELF de la TA desde el sistema de ficheros del NW, su verificación y su mapeo en memoria segura. Las invocaciones posteriores, con la TA ya cargada, se sitúan entre 610 y 829 µs. El tiempo interno medido por la TA con \texttt{TEE\_GetSystemTime} es 0 ms en todos los casos, ya que la resolución de esa función es de milisegundos y las operaciones (almacenar un entero, multiplicarlo por 2) se completan en nanosegundos.
+
+El overhead de la transición entre mundos es por tanto el componente dominante del coste, no la operación en sí. Esto es relevante de cara a las fases posteriores del trabajo: cuando se integren primitivas PQC en el SW, el coste de la propia operación criptográfica pasará a ser mucho mayor que el de la transición, pero este experimento establece una línea base sobre el coste mínimo de cualquier llamada al TEE en esta plataforma.
+
+\section{Papel de \texttt{dpabc} en la arquitectura del trabajo}
+
+Tras consolidar el baseline, se ha analizado también la integración existente de
+\texttt{dpabc} dentro del árbol de \texttt{optee\_examples}. El valor principal
+de este componente no es servir como resultado final del trabajo, sino actuar como
+caso de referencia para estudiar cómo se enlaza una biblioteca criptográfica
+externa dentro de una \gls{ta}, cómo se empaqueta junto con la aplicación del
+\gls{nw} y cómo se despliega después en la imagen final del laboratorio.
+
+Desde este punto de vista, \texttt{dpabc} cumple tres funciones útiles. En
+primer lugar, demuestra que una \gls{ta} puede incorporar código criptográfico
+ajeno al árbol principal de \gls{optee}. En segundo lugar, aporta un patrón
+reutilizable para la organización de \texttt{host/}, \texttt{ta/},
+\texttt{sub.mk}, librerías auxiliares y despliegue final. En tercer lugar,
+ofrece una referencia metodológica para comparar después la dificultad de
+integración de una primitiva PQC propia.
+
+Por tanto, en este trabajo \texttt{dpabc} se considera una referencia de
+integración y, como mucho, un benchmark auxiliar. No debe confundirse con el
+entregable principal, que pasa a ser la integración de primitivas PQC aprobadas
+por \gls{nist}, comenzando por \gls{mldsa}.
+
+\section{Integración inicial de ML-DSA como Trusted Application}
+
+\paragraph{Objetivo de la integración.}
+
+El siguiente hito técnico consiste en implementar una \gls{ta} que ejecute
+\gls{mldsa} dentro del \gls{sw}. La motivación principal es evaluar si una
+primitiva PQC aprobada por \gls{nist} puede integrarse en la arquitectura
+\gls{tee} manteniendo la clave privada aislada del \gls{nw}.
+
+La \gls{ta} diseñada expone tres operaciones:
+
+\begin{itemize}
+    \item \texttt{KEYGEN}: genera un par de claves, devuelve la clave pública y almacena la clave privada en almacenamiento persistente del \gls{tee};
+    \item \texttt{SIGN}: recibe un mensaje desde el \gls{nw}, recupera la clave privada desde almacenamiento seguro y devuelve la firma;
+    \item \texttt{VERIFY}: recibe mensaje, firma y clave pública, y devuelve si la verificación ha sido correcta.
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \input{archivos/tikz/02_flujo_ml_dsa_ta.tex}
+    \caption{Flujo de operaciones ML-DSA: KEYGEN (29.5 ms) genera el par y guarda la clave privada en el almacén seguro; SIGN (22.7 ms) recupera la clave privada y firma el mensaje; VERIFY (3.2 ms) valida la firma. La clave privada nunca abandona el Mundo Seguro.}
+    \label{fig:flujo_mldsa}
+\end{figure}
+
+\paragraph{Selección de la implementación.}
+
+Para este primer hito se ha optado por integrar la variante \texttt{clean} de
+\gls{mldsa}-65 procedente del proyecto \texttt{PQClean}. La elección responde a
+criterios prácticos: la implementación es compacta, está escrita en C portable y
+reduce la dependencia de optimizaciones específicas de arquitectura, lo que
+simplifica su incorporación a una \gls{ta}.
+
+Esta decisión no implica que sea la implementación definitiva más eficiente, sino
+que resulta adecuada para una primera fase de validación funcional y de estudio
+de integración. En otras palabras, primero interesa demostrar que la primitiva
+puede ejecutarse correctamente dentro del \gls{sw}; la optimización queda para
+fases posteriores.
+
+\paragraph{Estructura software.}
+
+La integración se ha materializado como un nuevo ejemplo dentro de
+\path{laboratorio/optee/optee_examples/ml_dsa/}, siguiendo la organización
+habitual de \gls{optee}:
+
+\begin{itemize}
+    \item \path{host/ml_dsa_demo.c}: \gls{ca} de prueba que invoca las tres operaciones y mide tiempos desde el \gls{nw};
+    \item \path{ta/ml_dsa_ta.c}: implementación de la \gls{ta};
+    \item \path{ta/lib/pqclean/common/}: dependencias comunes de la implementación criptográfica;
+    \item \path{ta/lib/pqclean/ml-dsa-65/clean/}: fuentes vendorizadas de \gls{mldsa}-65.
+\end{itemize}
+
+La \gls{ta} se identifica con un \gls{uuid} propio y se configura con tamaños de
+\textit{stack} y \textit{heap} superiores a los de ejemplos sencillos, ya que
+las estructuras internas del algoritmo son claramente más costosas que las del
+baseline \texttt{secure\_counter}.
+
+\paragraph{Adaptaciones necesarias al entorno TEE.}
+
+La integración no se limita a copiar las fuentes de la biblioteca. Han sido
+necesarias varias adaptaciones para encajar la implementación dentro del modelo
+de ejecución de una \gls{ta}.
+
+La primera adaptación afecta a la generación de aleatoriedad. En lugar de usar
+las rutas de sistema operativo previstas por la biblioteca para Linux de
+propósito general, la versión integrada emplea \texttt{TEE\_GenerateRandom},
+aprovechando así la fuente de aleatoriedad gestionada por el propio \gls{tee}.
+
+La segunda adaptación se refiere al manejo de errores en la implementación de
+las funciones \texttt{SHAKE}/\texttt{SHA3}. Algunos caminos de error estaban
+planteados para finalizar el proceso con \texttt{exit()}, algo que no resulta
+adecuado dentro de una \gls{ta}. En esta integración se sustituyen por
+\texttt{TEE\_Panic()}, que es el mecanismo coherente con el modelo de ejecución
+de \gls{optee}.
+
+La tercera adaptación ha sido una colisión de macros entre el entorno exportado
+por \gls{optee} y la parametrización de \gls{mldsa}. En concreto, ha sido
+necesario renombrar el parámetro interno \texttt{L} de la implementación
+vendorizada para evitar interferencias con definiciones ya presentes en las
+cabeceras del SDK de \gls{optee}.
+
+\paragraph{Custodia de la clave privada.}
+
+Uno de los aspectos más relevantes de diseño es la política de custodia de la
+clave privada. En esta integración no se mantiene únicamente en memoria de
+sesión, sino que se escribe en \texttt{TEE\_STORAGE\_PRIVATE} usando un objeto
+persistente del \gls{tee}. Esto refuerza la propiedad de aislamiento: el
+\gls{nw} solo recibe la clave pública y las firmas resultantes, mientras que la
+clave privada se conserva exclusivamente dentro del \gls{sw}.
+
+Este detalle es importante porque aproxima la PoC a un escenario de uso real. En
+una aplicación práctica, la utilidad del \gls{tee} no se limita a ejecutar una
+operación criptográfica, sino a custodiar material sensible fuera del alcance
+del sistema operativo convencional.
+
+\paragraph{Validación funcional inicial en QEMU.}
+
+La integración de \gls{mldsa} ha quedado confirmada no solo a nivel de
+compilación y despliegue, sino también mediante ejecución automatizada en
+\gls{qemu}. En concreto, se ha preparado una ruta no interactiva que arranca el
+laboratorio, inicia sesión en Linux, ejecuta la \gls{ca}
+\path{optee_example_ml_dsa} y recoge tanto la salida del \gls{nw} como la
+traza del \gls{sw}. Esto permite repetir la validación sin depender de una
+sesión manual por consola.
+
+La parte ya consolidada de la integración sigue siendo la siguiente:
+
+\begin{itemize}
+    \item la \gls{ca} \path{optee_example_ml_dsa} compila correctamente;
+    \item la \gls{ta} se construye, se firma y genera el binario
+    \path{7d1d3f76-9b55-4d7b-a708-c8c57e6fd1d8.ta};
+    \item la reconstrucción de \path{optee_examples_ext} incorpora tanto el ejecutable como la \gls{ta} en el \textit{root filesystem} del laboratorio.
+\end{itemize}
+
+Sobre esa base, la validación funcional ampliada en \gls{qemu} se ha realizado
+con veinte iteraciones consecutivas de \texttt{KEYGEN}, firma y verificación
+para un mismo mensaje de prueba. En todas las ejecuciones se obtuvo
+\texttt{verify\_ok=1}, lo que confirma que el flujo completo opera de forma
+correcta: generación del par de claves, almacenamiento seguro de la clave
+privada, firma dentro del \gls{sw} y verificación posterior usando la clave
+pública devuelta al \gls{nw}.
+
+Las medidas temporales defendibles en esta fase son las observadas desde la
+\gls{ca}, es decir, tiempos de round-trip \gls{nw}$\rightarrow$\gls{sw}$\rightarrow$\gls{nw}.
+La tabla~\ref{tab:mldsa_qemu_timing} resume la campaña automatizada más reciente.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{lccc}
+        \hline
+        Ejecución & Keygen (µs) & Firma (µs) & Verify (µs) \\
+        \hline
+        Run 1 & 37575 & 25457 & 3950 \\
+        Run 2 & 29107 & 25299 & 3191 \\
+        Run 3 & 29134 & 20439 & 3207 \\
+        Run 4 & 30574 & 20078 & 3141 \\
+        Run 5 & 29719 & 29125 & 3393 \\
+        Run 6 & 28270 & 19918 & 3141 \\
+        Run 7 & 28036 & 19383 & 3052 \\
+        Run 8 & 31761 & 24209 & 3123 \\
+        Run 9 & 28191 & 17970 & 3111 \\
+        Run 10 & 28907 & 21660 & 3139 \\
+        Run 11 & 28557 & 19023 & 3038 \\
+        Run 12 & 28782 & 19268 & 3378 \\
+        Run 13 & 30229 & 23190 & 3019 \\
+        Run 14 & 28254 & 20725 & 3283 \\
+        Run 15 & 28457 & 22017 & 3068 \\
+        Run 16 & 27314 & 22644 & 3200 \\
+        Run 17 & 28603 & 20214 & 3343 \\
+        Run 18 & 29685 & 24522 & 3104 \\
+        Run 19 & 29557 & 21495 & 3524 \\
+        Run 20 & 29492 & 36928 & 3084 \\
+        \hline
+        Media & 29510 & 22678 & 3224 \\
+        \hline
+    \end{tabular}
+    \caption{Tiempos de round-trip medidos desde la \gls{ca} para la \gls{ta} de \gls{mldsa} en \gls{qemu}.}
+    \label{tab:mldsa_qemu_timing}
+\end{table}
+
+Estas cifras no deben interpretarse como rendimiento absoluto transferible a un
+dispositivo IoT final, pero sí como una primera evidencia cuantitativa de que la
+primitiva puede ejecutarse correctamente dentro del \gls{tee} con costes
+medibles y repetibles. También muestran que, frente al baseline
+\texttt{secure\_counter}, el peso dominante ya no es la mera transición entre
+mundos, sino el propio coste criptográfico de \gls{mldsa}. En la campaña
+ampliada, las medias quedan en torno a 29.5 ms para \textit{keygen}, 22.7 ms
+para firma y 3.2 ms para verificación.
+
+La salida estructurada generada por el parser permite además resumir la
+variabilidad observada en esta configuración concreta del laboratorio. Para
+\textit{keygen} se registra un mínimo de 27.3 ms, un máximo de 37.6 ms y una
+desviación típica de 2.09 ms. Para firma, el rango va de 18.0 ms a 36.9 ms,
+con una desviación típica de 4.22 ms. Para verificación, el intervalo queda
+entre 3.0 ms y 4.0 ms, con una desviación típica de 0.21 ms. Esto no equivale a
+una caracterización exhaustiva del algoritmo, pero sí aporta una descripción más
+defendible de la estabilidad de la campaña que limitarse a reportar solo la
+media.
+
+Debe señalarse, eso sí, una limitación metodológica menor: la instrumentación de
+depuración dentro de la \gls{ta} presenta una discrepancia de formato en las
+trazas del \gls{sw}, por lo que en esta fase los resultados reportados se toman
+exclusivamente de la \gls{ca}. Esto no afecta a la validez funcional del flujo,
+pero sí aconseja separar claramente validación funcional y microinstrumentación
+interna.
+
+\section{Integración de ML-KEM como Trusted Application}
+
+\paragraph{Objetivo de la integración.}
+
+Una vez validado el caso de firma digital, el siguiente paso lógico consiste en
+integrar una segunda \gls{ta} para \gls{mlkem}-768. El objetivo ya no es firmar
+mensajes, sino estudiar si el mismo patrón de integración en \gls{optee} puede
+aplicarse a un \gls{kem} aprobado por \gls{nist}, manteniendo la clave de
+decapsulación y el secreto compartido bajo control del \gls{sw}.
+
+La \gls{ta} diseñada expone tres operaciones:
+
+\begin{itemize}
+    \item \texttt{KEYGEN}: genera el par de claves, devuelve la clave pública y guarda la clave secreta de decapsulación en almacenamiento persistente del \gls{tee};
+    \item \texttt{ENCAPS}: recibe una clave pública, genera el \textit{ciphertext} y el secreto compartido correspondiente;
+    \item \texttt{DECAPS}: recibe el \textit{ciphertext}, recupera la clave secreta desde el almacenamiento seguro y reconstruye el secreto compartido.
+\end{itemize}
+
+\paragraph{Estructura software y decisiones de diseño.}
+
+La integración se ha materializado como un nuevo ejemplo en
+\path{laboratorio/optee/optee_examples/ml_kem/}. Su organización replica la
+plantilla ya consolidada con \gls{mldsa}:
+
+\begin{itemize}
+    \item \path{host/ml_kem_demo.c}: \gls{ca} de prueba que invoca las tres operaciones y mide tiempos desde el \gls{nw};
+    \item \path{ta/ml_kem_ta.c}: implementación de la \gls{ta};
+    \item \path{ta/lib/pqclean/common/}: dependencias comunes de la biblioteca integrada;
+    \item \path{ta/lib/pqclean/ml-kem-768/clean/}: fuentes vendorizadas de \gls{mlkem}-768.
+\end{itemize}
+
+La \gls{ta} usa un \gls{uuid} propio
+(\path{d01a5091-c290-46dc-8a6f-e2088ece0d71}) y fija explícitamente los tamaños
+de clave pública, clave secreta, \textit{ciphertext} y secreto compartido desde
+su cabecera de interfaz. La clave secreta de decapsulación se guarda en un
+objeto persistente del \gls{tee} con identificador
+\path{ml_kem_768_secret_key}, y el buffer temporal que la contiene se limpia
+explícitamente con \texttt{TEE\_MemFill} tras cada uso.
+
+Desde el punto de vista de seguridad, la implementación sigue el mismo criterio
+adoptado en \gls{mldsa}: el material sensible debe permanecer en el \gls{sw}. En
+una implementación orientada a producción, el secreto compartido no debería
+salir del \gls{sw}; en esta PoC de laboratorio se devuelve también a la
+\gls{ca} para poder comparar el resultado de \texttt{ENCAPS} y
+\texttt{DECAPS} y confirmar que ambas operaciones producen exactamente el mismo
+valor.
+
+\paragraph{Validación funcional en QEMU.}
+
+La validación funcional de \gls{mlkem} reutiliza el mismo patrón automatizado
+del caso anterior: arranque del laboratorio, ejecución de la \gls{ca},
+captura de la salida en \path{serial0.log} y parseo posterior a formatos
+\texttt{JSON} y \texttt{Markdown}. En este caso, los scripts de trabajo son
+\path{scripts/run_qemu_ml_kem.sh} y \path{scripts/parse_ml_kem_qemu_log.py}.
+
+La campaña automatizada más reciente ejecuta veinte iteraciones consecutivas de
+\texttt{KEYGEN}, encapsulación y decapsulación. En todas las ejecuciones se
+obtuvo \texttt{shared\_secret\_ok=1}, lo que confirma que el patrón completo
+funciona correctamente: generación del par de claves, custodia de la clave
+secreta dentro del \gls{sw}, encapsulación con la clave pública y recuperación
+posterior del mismo secreto compartido al decapsular.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{lccc}
+        \hline
+        Ejecución & Keygen (µs) & Encaps (µs) & Decaps (µs) \\
+        \hline
+        Run 1 & 34412 & 3257 & 18446 \\
+        Run 2 & 29905 & 2653 & 18265 \\
+        Run 3 & 28945 & 2701 & 18734 \\
+        Run 4 & 30488 & 3595 & 17145 \\
+        Run 5 & 29716 & 2496 & 16123 \\
+        Run 6 & 31132 & 2632 & 16197 \\
+        Run 7 & 31604 & 2594 & 18171 \\
+        Run 8 & 31120 & 2858 & 17470 \\
+        Run 9 & 28358 & 3593 & 16756 \\
+        Run 10 & 29061 & 2669 & 18666 \\
+        Run 11 & 29589 & 2556 & 21103 \\
+        Run 12 & 30441 & 2587 & 16303 \\
+        Run 13 & 27094 & 3533 & 16972 \\
+        Run 14 & 27767 & 2703 & 16638 \\
+        Run 15 & 27077 & 2628 & 16897 \\
+        Run 16 & 30918 & 3241 & 17404 \\
+        Run 17 & 29917 & 3662 & 19066 \\
+        Run 18 & 30857 & 3144 & 17192 \\
+        Run 19 & 30458 & 2527 & 17053 \\
+        Run 20 & 31139 & 2643 & 16853 \\
+        \hline
+        Media & 29999 & 2913 & 17572 \\
+        \hline
+    \end{tabular}
+    \caption{Tiempos de round-trip medidos desde la \gls{ca} para la \gls{ta} de \gls{mlkem} en \gls{qemu}.}
+    \label{tab:mlkem_qemu_timing}
+\end{table}
+
+Las cifras de la tabla muestran un perfil diferente al de \gls{mldsa}. En la
+configuración actual del laboratorio, \textit{keygen} queda en torno a 30.0 ms,
+la encapsulación resulta comparativamente ligera con 2.9 ms de media y la
+decapsulación se sitúa en 17.6 ms. La salida estructurada del parser permite
+además resumir la variabilidad observada: \textit{keygen} oscila entre 27.1 ms
+y 34.4 ms con una desviación típica de 1.66 ms; la encapsulación varía entre
+2.5 ms y 3.7 ms con una desviación típica de 0.40 ms; y la decapsulación queda
+entre 16.1 ms y 21.1 ms con una desviación típica de 1.18 ms.
+
+Estas medidas tampoco deben interpretarse como rendimiento absoluto transferible
+a hardware final, pero sí como evidencia cuantitativa de que el patrón de
+integración reutilizado desde \gls{mldsa} se mantiene funcional y medible en un
+\gls{kem} distinto. Además, el hecho de que las veinte ejecuciones produzcan el
+mismo secreto compartido refuerza la validez funcional de la integración.
+
+\section{Discusión respecto a IEC 62443}
+
+La fase completada con \gls{tee} permite relacionar de forma razonada varios
+mecanismos observados en el laboratorio con requisitos del marco \gls{iec}
+62443. No se trata de afirmar cumplimiento formal de la norma, sino de mostrar
+qué propiedades del entorno ayudan a reforzar objetivos de seguridad del tipo
+\gls{iacs}.
+
+En relación con el control de acceso e identificación, la apertura de sesión a
+una \gls{ta} está mediada por su \gls{uuid} y por la infraestructura del
+\gls{tee}. Desde la perspectiva del aislamiento funcional, la \gls{ca} no accede
+directamente al estado interno ni a las claves privadas; solo puede invocar los
+comandos explícitamente expuestos por la \gls{ta}. Desde la perspectiva de la
+confidencialidad de datos, tanto el ejemplo \texttt{aes} como la política de
+almacenamiento de la clave privada de \gls{mldsa} y de la clave de
+decapsulación de \gls{mlkem} ilustran un principio claro: el material
+criptográfico sensible puede mantenerse dentro del \gls{sw}. En el caso de
+\gls{mlkem}, incluso el secreto compartido solo abandona el \gls{sw} en la ruta
+de laboratorio diseñada para comparar resultados; no es un requisito del
+diseño de producción.
+
+No obstante, también deben indicarse los límites. Este laboratorio no demuestra
+por sí solo resistencia frente a ataques físicos, ni resuelve problemas como la
+revocación de credenciales, la gestión del ciclo de vida o la seguridad global
+de un sistema industrial completo. Lo que sí aporta es una base técnica para
+argumentar cómo un \gls{tee} puede contribuir a ciertos \gls{fr} y \gls{sr} del
+marco \gls{iec} 62443.

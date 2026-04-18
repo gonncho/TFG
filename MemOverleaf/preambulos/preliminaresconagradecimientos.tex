@@ -1,0 +1,27 @@
+\chapter*{Preámbulo}
+\thispagestyle{empty}
+
+Esta memoria recoge el recorrido seguido para estudiar la integración de
+criptografía post-cuántica en un entorno de ejecución seguro orientado a IoT.
+El trabajo parte de una preocupación práctica: trasladar primitivas aprobadas
+por el \gls{nist} a plataformas con recursos limitados sin perder de vista la
+custodia de claves privadas y la reproducibilidad de la experimentación.
+
+En lugar de mezclar desde el principio hardware final, pila TLS y bibliotecas
+embebidas, se ha optado por una estrategia incremental. La primera fase se
+consolida sobre \gls{optee} y \gls{qemu}, donde es posible estudiar con control
+la separación entre \gls{nw} y \gls{sw}, validar el patrón \gls{ca}--\gls{ta} y
+medir el coste de integrar una primera primitiva PQC dentro del \gls{tee}. Esa
+base experimental no sustituye al objetivo final del proyecto, pero sí reduce
+incertidumbre técnica y permite distinguir con claridad qué conclusiones están
+ya respaldadas por experimento y cuáles permanecen como trabajo futuro.
+
+\cleardoublepage
+
+\chapter*{Agradecimientos}
+\thispagestyle{empty}
+
+A mis tutores, Antonio Fernando Skármeta Gómez y Jesús García Rodríguez, por
+la orientación académica y técnica prestada durante el desarrollo del trabajo.
+
+\cleardoublepage

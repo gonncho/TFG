@@ -1,0 +1,36 @@
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily]
+\tikzset{
+  lane/.style={rounded corners=3pt, minimum width=4.2cm, minimum height=0.58cm, align=center, text=white, font=\bfseries\scriptsize},
+  layer/.style={font=\bfseries\scriptsize, anchor=east},
+  nw/.style={draw=blue!55!black, fill=blue!10, rounded corners=3pt, text width=3.6cm, inner sep=5pt, align=left, font=\scriptsize},
+  sw/.style={draw=green!45!black, fill=green!10, rounded corners=3pt, text width=3.6cm, inner sep=5pt, align=left, font=\scriptsize},
+  mid/.style={draw=red!75!black, fill=red!85, rounded corners=3pt, minimum width=0.95cm, minimum height=0.85cm, align=center, text=white, font=\bfseries\tiny},
+  base/.style={draw=black!45, fill=gray!18, rounded corners=2pt, minimum width=10.9cm, minimum height=0.75cm, align=center, font=\scriptsize\bfseries}
+}
+
+\node[lane, fill=blue!70!black] at (3.25,6.9) {Mundo Normal};
+\node[lane, fill=green!55!black] at (8.95,6.9) {Mundo Seguro};
+
+\node[layer] at (1.35,6.0) {Aplicación};
+\node[nw, anchor=west] at (2.05,6.0) {CA y utilidades en Linux};
+\node[mid] at (6.1,6.0) {invoca};
+\node[sw, anchor=west] at (7.15,6.0) {Trusted Applications};
+
+\node[layer] at (1.35,4.65) {API};
+\node[nw, anchor=west] at (2.05,4.65) {\texttt{libteec}\\TEE Client API};
+\node[mid] at (6.1,4.65) {SMC};
+\node[sw, anchor=west] at (7.15,4.65) {TEE Internal Core API};
+
+\node[layer] at (1.35,3.3) {Servicios};
+\node[nw, anchor=west] at (2.05,3.3) {\texttt{tee-supplicant}\\filesystem REE};
+\node[mid] at (6.1,3.3) {RPC};
+\node[sw, anchor=west] at (7.15,3.3) {OP-TEE OS};
+
+\node[layer] at (1.35,1.95) {Kernel};
+\node[nw, anchor=west] at (2.05,1.95) {Linux + driver OP-TEE};
+\node[mid] at (6.1,1.95) {EL3};
+\node[sw, anchor=west] at (7.15,1.95) {TF-A / monitor seguro};
+
+\node[layer] at (1.35,0.7) {Base};
+\node[base] at (6.1,0.7) {ARMv8 aarch64 sobre QEMU con TrustZone};
+\end{tikzpicture}
